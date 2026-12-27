@@ -76,6 +76,7 @@ export function UrtamadasApp() {
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const wasNativeFullscreenRef = useRef(false);
   const wasGamepadYPressedRef = useRef(false);
+  const gamepadDirRef = useRef(0);
 
   // Játékállapot ref-ben a 60 FPS-es animációs ciklushoz
   const stateRef = useRef<{
@@ -343,6 +344,67 @@ export function UrtamadasApp() {
     };
   }, [restartGame, toggleFullscreen]);
 
+  // Xbox / Bluetooth kontroller (Gamepad API) gyors (~80 Hz) figyelése külön időzítővel,
+  // pontosan úgy, ahogy a Moonwalking játékban (Android TV kompatibilis, összes sloton végigmegy)
+  useEffect(() => {
+    if (typeof navigator.getGamepads !== 'function') return;
+
+    const pollGamepad = () => {
+      const gamepads = navigator.getGamepads();
+      let dir = 0;
+      let yPressed = false;
+      let restartPressed = false;
+
+      for (const gp of gamepads) {
+        if (!gp) continue;
+
+        // Bal analóg kar (axes[0]) vagy hat-kapcsoló (axes[6])
+        const axis0 = gp.axes[0] ?? 0;
+        const axis6 = gp.axes[6] ?? 0;
+        const rawAxisX = Math.abs(axis0) >= Math.abs(axis6) ? axis0 : axis6;
+
+        if (Math.abs(rawAxisX) > GAMEPAD_DEADZONE) {
+          const norm =
+            (Math.abs(rawAxisX) - GAMEPAD_DEADZONE) / (1 - GAMEPAD_DEADZONE);
+          dir = clamp(norm, 0, 1) * Math.sign(rawAxisX);
+        } else if (gp.buttons[14]?.pressed || (gp.buttons[14]?.value ?? 0) > 0.35) {
+          dir = -1;
+        } else if (gp.buttons[15]?.pressed || (gp.buttons[15]?.value ?? 0) > 0.35) {
+          dir = 1;
+        }
+
+        // Y (3): teljes képernyő váltás
+        if (gp.buttons[3]?.pressed || (gp.buttons[3]?.value ?? 0) > 0.35) {
+          yPressed = true;
+        }
+
+        // A (0) vagy Start (9): újrakezdés game over esetén
+        if (
+          gp.buttons[0]?.pressed ||
+          (gp.buttons[0]?.value ?? 0) > 0.35 ||
+          gp.buttons[9]?.pressed ||
+          (gp.buttons[9]?.value ?? 0) > 0.35
+        ) {
+          restartPressed = true;
+        }
+      }
+
+      gamepadDirRef.current = dir;
+
+      if (yPressed && !wasGamepadYPressedRef.current) {
+        toggleFullscreen();
+      }
+      wasGamepadYPressedRef.current = yPressed;
+
+      if (restartPressed && stateRef.current?.gameOver) {
+        restartGame();
+      }
+    };
+
+    const timerId = window.setInterval(pollGamepad, 12);
+    return () => window.clearInterval(timerId);
+  }, [restartGame, toggleFullscreen]);
+
   // Fő animációs ciklus
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -390,52 +452,13 @@ export function UrtamadasApp() {
       // 1. Háttér frissítése (mindig élő marad)
       updateSpaceBackground(st.stars, st.shootingStars, dt, worldW, worldH);
 
-      // Xbox / Gamepad bal joystick és gombok beolvasása
-      let gamepadDir = 0;
-      let gamepadRestart = false;
-      let gamepadYPressed = false;
-      const gamepads = navigator.getGamepads?.();
-      if (gamepads) {
-        for (const gp of gamepads) {
-          if (!gp || !gp.connected) continue;
-          const rawAxisX = gp.axes[0] ?? 0;
-          if (Math.abs(rawAxisX) > GAMEPAD_DEADZONE) {
-            const norm =
-              (Math.abs(rawAxisX) - GAMEPAD_DEADZONE) / (1 - GAMEPAD_DEADZONE);
-            gamepadDir = clamp(norm, 0, 1) * Math.sign(rawAxisX);
-          } else if (gp.buttons[14]?.pressed) {
-            gamepadDir = -1;
-          } else if (gp.buttons[15]?.pressed) {
-            gamepadDir = 1;
-          }
-
-          if (gp.buttons[3]?.pressed) {
-            gamepadYPressed = true;
-          }
-
-          if (st.gameOver && (gp.buttons[0]?.pressed || gp.buttons[9]?.pressed)) {
-            gamepadRestart = true;
-          }
-          break;
-        }
-      }
-
-      if (gamepadYPressed && !wasGamepadYPressedRef.current) {
-        toggleFullscreen();
-      }
-      wasGamepadYPressedRef.current = gamepadYPressed;
-
-      if (st.gameOver && gamepadRestart) {
-        restartGame();
-      }
-
       if (!st.gameOver) {
         // 2. Űrhajó mozgatása (billentyűzet, Xbox bal joystick vagy érintőképernyő)
         const ship = st.ship;
         const prevX = ship.x;
 
         const keyDir = (st.keys.right ? 1 : 0) - (st.keys.left ? 1 : 0);
-        const moveDir = keyDir !== 0 ? keyDir : gamepadDir;
+        const moveDir = keyDir !== 0 ? keyDir : gamepadDirRef.current;
         const keyboardSpeed = Math.max(SHIP_SPEED, worldW * 0.58);
         if (moveDir !== 0) {
           st.pointerTargetX = null;
@@ -873,7 +896,7 @@ export function UrtamadasApp() {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [restartGame, toggleFullscreen]);
+  }, []);
 
   // Érintőképernyő és egér-húzás kezelése Pointer Events segítségével
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
