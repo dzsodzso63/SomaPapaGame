@@ -1,5 +1,6 @@
 import { ImpressumApp } from './impressum/ImpressumApp';
 import { MoonwalkingApp } from './moonwalking/MoonwalkingApp';
+import { UrtamadasApp } from './urtamadas/UrtamadasApp';
 import type { AppDefinition } from './types';
 
 /**
@@ -13,6 +14,14 @@ import type { AppDefinition } from './types';
  * A főmenü és az aloldal útvonala automatikusan meg fog jelenni.
  */
 export const APPS: AppDefinition[] = [
+  {
+    id: 'urtamadas',
+    name: 'Űrtámadás',
+    description: 'Csillagos űr háttér irányítható űrhajóval!',
+    icon: '🚀',
+    path: '/urtamadas',
+    component: UrtamadasApp,
+  },
   {
     id: 'moonwalking',
     name: 'Moonwalking',
