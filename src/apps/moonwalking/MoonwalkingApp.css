@@ -1,0 +1,406 @@
+.moonwalking {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+.moonwalking__card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 18px;
+}
+
+.moonwalking__stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 900 / 420;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: #060816;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.16);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+.moonwalking__stage-wrap--clickable {
+  cursor: pointer;
+}
+
+.moonwalking__stage-wrap:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.moonwalking__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Teljes képernyős nézet (natív Fullscreen API és mobil CSS tartalék is!) */
+.moonwalking__stage-wrap:fullscreen,
+.moonwalking__stage-wrap:-webkit-full-screen,
+.moonwalking__stage-wrap--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100vw;
+  height: 100dvh;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background-color: #050714;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.moonwalking__stage-wrap:fullscreen .moonwalking__canvas,
+.moonwalking__stage-wrap:-webkit-full-screen .moonwalking__canvas,
+.moonwalking__stage-wrap--fullscreen .moonwalking__canvas {
+  width: min(100vw, calc(100dvh * 900 / 420));
+  height: auto;
+  max-height: 100dvh;
+  aspect-ratio: 900 / 420;
+}
+
+.moonwalking__fs-exit {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 3;
+  appearance: none;
+  background: rgba(9, 12, 28, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.moonwalking__fs-exit:hover {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(226, 232, 240, 0.6);
+}
+
+/* Távolságmérő számláló a jobb felső sarokban */
+.moonwalking__hud {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.moonwalking__hud-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  background: rgba(9, 12, 28, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+  padding: 5px 13px;
+  color: #f8fafc;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.4);
+}
+
+.moonwalking__hud-item--best {
+  border-color: rgba(250, 204, 21, 0.42);
+  color: #fde047;
+}
+
+.moonwalking__hud-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+
+.moonwalking__hud-value {
+  font-size: 0.98rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Kezdő / szünet overlay a színpad jobb oldalára igazítva, hogy Jackson látható maradjon */
+.moonwalking__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 52px 24px 16px;
+  pointer-events: none;
+}
+
+.moonwalking__overlay-box {
+  max-width: 340px;
+  background: rgba(9, 12, 28, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 16px;
+  padding: 16px 20px;
+  color: #f8fafc;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+.moonwalking__overlay-box--gameover {
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.moonwalking__badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fde047;
+  margin-bottom: 6px;
+}
+
+.moonwalking__badge--gameover {
+  color: #f87171;
+}
+
+.moonwalking__overlay-title {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.moonwalking__overlay-score {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.moonwalking__overlay-score strong {
+  color: #ffffff;
+}
+
+.moonwalking__overlay-hint {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.moonwalking__overlay-hint strong {
+  color: #ffffff;
+}
+
+/* Vezérlősáv a színpad alatt */
+.moonwalking__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.moonwalking__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.moonwalking__btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.15s ease,
+    box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.moonwalking__btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.moonwalking__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.moonwalking__btn--primary {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+}
+
+.moonwalking__btn--primary:hover {
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.38);
+}
+
+.moonwalking__btn--secondary {
+  background-color: #f1f5f9;
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+.moonwalking__btn--secondary:hover:not(:disabled) {
+  background-color: #e2e8f0;
+}
+
+.moonwalking__tip {
+  margin: 14px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.moonwalking__tip strong {
+  color: var(--text-main);
+}
+
+/* Mobil nézet (pl. Soma telefonján) */
+@media (max-width: 640px) {
+  .moonwalking {
+    padding: 14px 10px 28px;
+  }
+
+  .moonwalking__card {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .moonwalking__fs-exit {
+    top: 8px;
+    left: 10px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  .moonwalking__hud {
+    top: 8px;
+    right: 10px;
+    gap: 5px;
+  }
+
+  .moonwalking__hud-item {
+    padding: 3px 9px;
+    gap: 4px;
+  }
+
+  .moonwalking__hud-label {
+    font-size: 0.65rem;
+  }
+
+  .moonwalking__hud-value {
+    font-size: 0.8rem;
+  }
+
+  .moonwalking__overlay {
+    padding: 38px 10px 10px;
+    align-items: flex-start;
+  }
+
+  .moonwalking__overlay-box {
+    max-width: 210px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  .moonwalking__overlay-title {
+    font-size: 0.98rem;
+    margin-bottom: 3px;
+  }
+
+  .moonwalking__overlay-hint {
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+
+  .moonwalking__controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .moonwalking__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .moonwalking__actions > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Bal felső sarok: 5 részre osztott Turbó progress bar */
+.moonwalking__turbo {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(9, 12, 28, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 12px;
+  padding: 6px 10px;
+  min-width: 132px;
+  pointer-events: none;
+}
+
+.moonwalking__turbo--ready {
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
+}
+
+.moonwalking__turbo--active {
+  border-color: rgba(56, 189, 248, 0.95);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+}
+
+.moonwalking__turbo-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fde047;
+  letter-spacing: 0.02em;
+}
+
+.moonwalking__turbo--active .moonwalking__turbo-header {
+  color: #7dd3fc;
+}
+
+.moonwalking__turbo-segments {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.moonwalking__turbo-seg {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  transition: background 0.2s ease;
+}
+
+.moonwalking__turbo-seg--filled {
+  background: linear-gradient(90deg, #facc15, #fde047);
+}
+
+.moonwalking__turbo--active .moonwalking__turbo-seg--filled {
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+}

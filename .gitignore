@@ -1,0 +1,15 @@
+# Függőségek és build kimenet
+node_modules/
+dist/
+dist-ssr/
+
+# Naplófájlok
+npm-debug.log*
+*.log
+
+# Szerkesztő és operációs rendszer fájlok
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.local

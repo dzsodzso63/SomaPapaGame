@@ -1,0 +1,39 @@
+.impressum {
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.impressum__card {
+  width: 100%;
+  max-width: 480px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 36px 28px;
+  text-align: center;
+}
+
+.impressum__logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.impressum__heading {
+  margin: 0 0 12px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.impressum__text {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+.impressum__text strong {
+  color: var(--text-main);
+}
