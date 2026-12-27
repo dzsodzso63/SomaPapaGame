@@ -66,6 +66,7 @@ function getActiveFullscreenElement(): Element | null {
 export function UrtamadasApp() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const restartBtnRef = useRef<HTMLButtonElement | null>(null);
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [levelKills, setLevelKills] = useState(0);
@@ -195,7 +196,17 @@ export function UrtamadasApp() {
     setLevelKills(0);
     setLives(MAX_LIVES);
     setGameOver(false);
+    // Visszaadjuk a fókuszt a játéktérnek
+    stageRef.current?.focus();
   }, []);
+
+  // Amikor megjelenik a Game Over képernyő, automatikusan fókuszáljuk az Újrajátszás gombot
+  // (így TV távirányítóval / Enterrel / kontrollerrel is azonnal aktiválható)
+  useEffect(() => {
+    if (gameOver) {
+      restartBtnRef.current?.focus();
+    }
+  }, [gameOver]);
 
   /** Teljes képernyő be- és kikapcsolása (natív Fullscreen API + mobil CSS tartalék) */
   const toggleFullscreen = useCallback(() => {
@@ -286,7 +297,16 @@ export function UrtamadasApp() {
       const st = stateRef.current;
       if (!st) return;
 
-      if (st.gameOver && (e.key === ' ' || e.key === 'Enter')) {
+      if (
+        st.gameOver &&
+        (e.key === ' ' ||
+          e.key === 'Enter' ||
+          e.key === 'DPadCenter' ||
+          e.code === 'Space' ||
+          e.code === 'Enter' ||
+          e.code === 'NumpadEnter' ||
+          e.code === 'GameButtonA')
+      ) {
         e.preventDefault();
         restartGame();
         return;
@@ -380,12 +400,14 @@ export function UrtamadasApp() {
           yPressed = true;
         }
 
-        // A (0), B (1), X (2), Select (8), Start (9): újrakezdés game over esetén
-        const restartButtons = [0, 1, 2, 8, 9];
+        // Bármelyik akció gomb (kivéve Y=3 és D-pad bal/jobb 14,15) újraindítja a játékot game over esetén
         if (
-          restartButtons.some(
-            (idx) =>
-              gp.buttons[idx]?.pressed || (gp.buttons[idx]?.value ?? 0) > 0.35
+          gp.buttons.some(
+            (btn, idx) =>
+              idx !== 3 &&
+              idx !== 14 &&
+              idx !== 15 &&
+              (btn?.pressed || (btn?.value ?? 0) > 0.35)
           )
         ) {
           restartPressed = true;
@@ -997,15 +1019,25 @@ export function UrtamadasApp() {
           </div>
 
           {gameOver && (
-            <div className="urtamadas__overlay" role="dialog" aria-modal="true">
+            <div
+              className="urtamadas__overlay"
+              role="dialog"
+              aria-modal="true"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={restartGame}
+            >
               <h2 className="urtamadas__overlay-title">Elfogyott az összes életed!</h2>
               <p className="urtamadas__overlay-score">
                 Szétlőtt szörnyek: <strong>{score}</strong>
               </p>
               <button
+                ref={restartBtnRef}
                 type="button"
                 className="urtamadas__overlay-btn"
-                onClick={restartGame}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  restartGame();
+                }}
               >
                 Újrajátszás (A / Start)
               </button>
