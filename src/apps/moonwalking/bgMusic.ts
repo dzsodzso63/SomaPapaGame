@@ -4,9 +4,10 @@
  * játssza végtelenítve, 0,25 másodperces lágy átúsztatással az illesztéseknél.
  */
 
-const MUSIC_URL = '/Micheal_Jackson_-_Bad_(mp3.pm).mp3';
-const HEE_HEE_URL = '/hee-hee.mp3';
-const AOW_URL = '/aow.mp3';
+const BASE = import.meta.env.BASE_URL;
+const MUSIC_URL = `${BASE}Micheal_Jackson_-_Bad_(mp3.pm).mp3`;
+const HEE_HEE_URL = `${BASE}hee-hee.mp3`;
+const AOW_URL = `${BASE}aow.mp3`;
 const LOOP_START_SEC = 2.0;
 const LOOP_END_SEC = 17.0;
 const SEGMENT_DURATION = LOOP_END_SEC - LOOP_START_SEC; // 15.0 mp
