@@ -8,6 +8,7 @@ const BASE = import.meta.env.BASE_URL;
 const MUSIC_URL = `${BASE}Micheal_Jackson_-_Bad_(mp3.pm).mp3`;
 const HEE_HEE_URL = `${BASE}hee-hee.mp3`;
 const AOW_URL = `${BASE}aow.mp3`;
+const OH_YEAH_URL = `${BASE}oh-yeah.mp3`;
 const LOOP_START_SEC = 2.0;
 const LOOP_END_SEC = 17.0;
 const SEGMENT_DURATION = LOOP_END_SEC - LOOP_START_SEC; // 15.0 mp
@@ -23,6 +24,8 @@ export class MoonwalkMusicPlayer {
   private heeHeeLoading: Promise<AudioBuffer | null> | null = null;
   private aowBuffer: AudioBuffer | null = null;
   private aowLoading: Promise<AudioBuffer | null> | null = null;
+  private ohYeahBuffer: AudioBuffer | null = null;
+  private ohYeahLoading: Promise<AudioBuffer | null> | null = null;
   private activeSources = new Set<AudioBufferSourceNode>();
   private schedulerId: number | null = null;
   private nextStartTime = 0;
@@ -143,6 +146,61 @@ export class MoonwalkMusicPlayer {
     }
   }
 
+  private async loadOhYeahBuffer(): Promise<AudioBuffer | null> {
+    if (this.ohYeahBuffer) return this.ohYeahBuffer;
+    if (this.ohYeahLoading) return this.ohYeahLoading;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return null;
+
+    this.ohYeahLoading = fetch(OH_YEAH_URL)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        this.ohYeahBuffer = decoded;
+        return decoded;
+      })
+      .catch(() => null);
+
+    return this.ohYeahLoading;
+  }
+
+  /** Lejátssza a Jacko-féle "Oh yeah!" hanghatást előredőléskor */
+  playOhYeah(): void {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+
+    const trigger = (buf: AudioBuffer | null) => {
+      if (!buf || !this.ctx || this.isMuted) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = 2.0;
+      const sfxGain = this.ctx.createGain();
+      sfxGain.gain.value = 1.0;
+      src.connect(sfxGain);
+      sfxGain.connect(this.ctx.destination);
+      src.onended = () => {
+        src.disconnect();
+        sfxGain.disconnect();
+      };
+      src.start();
+    };
+
+    if (this.ohYeahBuffer) {
+      trigger(this.ohYeahBuffer);
+    } else {
+      void this.loadOhYeahBuffer().then(trigger);
+    }
+  }
+
   /** Lejátssza a Jacko-féle "Hee-Hee!" hanghatást (pl. dupla ugráskor) */
   playHeeHee(): void {
     if (this.isMuted) return;
@@ -224,6 +282,7 @@ export class MoonwalkMusicPlayer {
     this.isPlaying = true;
     void this.loadHeeHeeBuffer();
     void this.loadAowBuffer();
+    void this.loadOhYeahBuffer();
     const buf = await this.loadBuffer();
     if (!this.isPlaying || !buf || !this.ctx) return;
 

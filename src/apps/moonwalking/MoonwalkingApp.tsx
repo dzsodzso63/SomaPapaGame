@@ -212,6 +212,7 @@ export function MoonwalkingApp() {
   const keyLeaningRef = useRef(false);
   const gamepadLeaningRef = useRef(false);
   const pointerLeaningRef = useRef(false);
+  const wasLeaningRef = useRef(false);
   const lastInputAtRef = useRef(0);
 
   // Háttérzene szinkronizálása a játék állapotával (induláskor szól, szünet/Game Over esetén megáll)
@@ -847,6 +848,10 @@ export function MoonwalkingApp() {
       // 3. Aktuális Michael Jackson póz kiszámítása
       const targetLean =
         isMoving && state.isLeaning && state.isGrounded ? 1 : 0;
+      if (targetLean === 1 && !wasLeaningRef.current) {
+        musicRef.current?.playOhYeah();
+      }
+      wasLeaningRef.current = targetLean === 1;
       if (!isPaused) {
         state.leanAmount +=
           (targetLean - state.leanAmount) * Math.min(1, dt * 13);

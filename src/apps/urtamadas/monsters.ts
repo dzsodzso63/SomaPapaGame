@@ -68,6 +68,19 @@ export interface Gift {
   powerUp: PowerUpType;
 }
 
+export interface Poop {
+  id: number;
+  x: number;
+  y: number;
+  baseX: number;
+  radius: number;
+  speedY: number;
+  phase: number;
+  hp: number;
+  maxHp: number;
+  hitFlash: number;
+}
+
 const MONSTER_PALETTES: Record<
   MonsterVariant,
   { body: string; dark: string; eye: string; glow: string }
@@ -101,13 +114,13 @@ export function createMonster(
   level = 1
 ): Monster {
   const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
-  const angryChance = Math.min(0.65, 0.28 + Math.max(0, level - 1) * 0.06);
+  const angryChance = Math.min(0.8, 0.32 + Math.max(0, level - 1) * 0.1);
   const isAngry = Math.random() < angryChance;
   const radius = isAngry ? 30 + Math.random() * 6 : 20 + Math.random() * 5;
   const margin = radius + 24;
   const span = Math.max(40, worldWidth - margin * 2);
   const baseX = margin + Math.random() * span;
-  const speedScale = 1 + Math.min(1.2, Math.max(0, level - 1) * 0.12);
+  const speedScale = 1 + Math.min(1.8, Math.max(0, level - 1) * 0.2);
 
   return {
     id,
@@ -140,7 +153,7 @@ export function createBossMonster(
   const radius = 58;
   const baseX = worldWidth / 2;
   const swayAmp = Math.max(20, Math.min(140, worldWidth * 0.22));
-  const bossHp = 15 + Math.max(0, level - 1) * 3;
+  const bossHp = 18 + Math.max(0, level - 1) * 6;
 
   return {
     id,
@@ -178,7 +191,7 @@ export function createGift(id: number, worldWidth = SPACE_WIDTH): Gift {
     y: -radius - 12,
     baseX,
     radius,
-    speedY: 82,
+    speedY: 105,
     phase: Math.random() * Math.PI * 2,
     powerUp,
   };
@@ -230,6 +243,135 @@ export function drawGifts(
     ctx.ellipse(-6, -s - 1, 5, 3.5, -0.4, 0, Math.PI * 2);
     ctx.ellipse(6, -s - 1, 5, 3.5, 0.4, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+/** Nagyon nagy, mosolygó kakidarab létrehozása */
+export function createPoop(id: number, worldWidth = SPACE_WIDTH): Poop {
+  const radius = 36;
+  const margin = radius + 24;
+  const span = Math.max(40, worldWidth - margin * 2);
+  const baseX = margin + Math.random() * span;
+
+  return {
+    id,
+    x: baseX,
+    y: -radius - 16,
+    baseX,
+    radius,
+    speedY: 95 + Math.random() * 30,
+    phase: Math.random() * Math.PI * 2,
+    hp: 2,
+    maxHp: 2,
+    hitFlash: 0,
+  };
+}
+
+/** Nagyon nagy, mosolygó kakidarabok kirajzolása */
+export function drawPoops(
+  ctx: CanvasRenderingContext2D,
+  poops: Poop[],
+  time: number
+): void {
+  for (const p of poops) {
+    const r = p.radius;
+    const sway = Math.sin(time * 3 + p.phase) * 0.08;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(sway);
+
+    // Hullámzó szagcsíkok felül
+    ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    for (const sx of [-12, 0, 12]) {
+      const wave = Math.sin(time * 5 + sx + p.phase) * 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, -r * 1.05);
+      ctx.quadraticCurveTo(sx + wave, -r * 1.28, sx - wave * 0.5, -r * 1.5);
+      ctx.stroke();
+    }
+
+    // Kakikupac 3 emelete (találatkor felvillan)
+    const brownGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 4, 0, 0, r * 1.1);
+    if (p.hitFlash > 0) {
+      brownGrad.addColorStop(0, '#ffffff');
+      brownGrad.addColorStop(0.6, '#fde68a');
+      brownGrad.addColorStop(1, '#d97706');
+    } else {
+      brownGrad.addColorStop(0, '#b45309');
+      brownGrad.addColorStop(0.55, '#92400e');
+      brownGrad.addColorStop(1, '#451a03');
+    }
+    ctx.fillStyle = brownGrad;
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2;
+
+    // Alsó nagy hurka
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.44, r * 0.96, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Középső hurka
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.02, r * 0.74, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Felső csúcsos rész
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.46, -r * 0.2);
+    ctx.quadraticCurveTo(-r * 0.42, -r * 0.68, 0, -r * 0.92);
+    ctx.quadraticCurveTo(r * 0.16, -r * 0.76, r * 0.46, -r * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Vidám nagy szemek
+    for (const dir of [-1, 1]) {
+      const ex = dir * r * 0.26;
+      const ey = -r * 0.05;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, ey, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(ex, ey + 1, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex - 1.5, ey - 1.5, r * 0.035, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Nagy, barátságos mosoly
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, r * 0.22, r * 0.34, 0.08 * Math.PI, 0.92 * Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 2 élet jelző pont a kaki felett
+    const pipSpacing = 11;
+    const startX = -((p.maxHp - 1) * pipSpacing) / 2;
+    const pipY = -r * 1.62;
+    for (let i = 0; i < p.maxHp; i++) {
+      ctx.fillStyle = i < p.hp ? '#fbbf24' : 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath();
+      ctx.arc(startX + i * pipSpacing, pipY, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.restore();
   }

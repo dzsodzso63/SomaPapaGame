@@ -1,5 +1,7 @@
 import { ImpressumApp } from './impressum/ImpressumApp';
 import { MoonwalkingApp } from './moonwalking/MoonwalkingApp';
+import { PajeszApp } from './pajesz/PajeszApp';
+import { SomaVilagaApp } from './soma-vilaga/SomaVilagaApp';
 import { UrtamadasApp } from './urtamadas/UrtamadasApp';
 import type { AppDefinition } from './types';
 
@@ -15,6 +17,14 @@ import type { AppDefinition } from './types';
  */
 export const APPS: AppDefinition[] = [
   {
+    id: 'soma-vilaga',
+    name: 'Soma világa',
+    description: 'Mászkálj és ugrálj a lötyi-lötyi karakterrel a megdöntött világban!',
+    icon: '🫠',
+    path: '/soma-vilaga',
+    component: SomaVilagaApp,
+  },
+  {
     id: 'urtamadas',
     name: 'Űrtámadás',
     description: 'Csillagos űr háttér irányítható űrhajóval!',
@@ -29,6 +39,14 @@ export const APPS: AppDefinition[] = [
     icon: '🎩',
     path: '/moonwalking',
     component: MoonwalkingApp,
+  },
+  {
+    id: 'pajesz',
+    name: 'Pajesz játék',
+    description: 'Növeszd, borotváld, fésüld, színezd és formázd a pajeszt!',
+    icon: '🪒',
+    path: '/pajesz',
+    component: PajeszApp,
   },
   {
     id: 'impresszum',

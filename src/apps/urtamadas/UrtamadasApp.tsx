@@ -14,6 +14,7 @@ import {
   createExplosion,
   createGift,
   createMonster,
+  createPoop,
   createShipHitSparks,
   drawBullets,
   drawEnemyBullets,
@@ -21,12 +22,15 @@ import {
   drawFloatingTexts,
   drawGifts,
   drawMonsters,
+  drawPoops,
   type Bullet,
   type ExplosionParticle,
   type FloatingText,
   type Gift,
   type Monster,
+  type Poop,
 } from './monsters';
+import { playPewSound, unlockSpaceAudio } from './soundEffects';
 import './UrtamadasApp.css';
 
 const SHIP_MARGIN_X = 36; // ne lógjon ki a képernyő széléről
@@ -39,9 +43,12 @@ const ENEMY_BULLET_SPEED = 240;
 const BOSS_BULLET_SPEED = 310;
 const ENEMY_HIT_PENALTY = 5;
 const MONSTER_SPAWN_INTERVAL = 1.45;
-const KILLS_PER_LEVEL = 100;
-const GIFT_SPAWN_MIN = 10;
-const GIFT_SPAWN_MAX = 16;
+const KILLS_PER_LEVEL = 50;
+const GIFT_SPAWN_MIN = 6;
+const GIFT_SPAWN_MAX = 10;
+const POOP_SPAWN_MIN = 8;
+const POOP_SPAWN_MAX = 14;
+const POOP_DAMAGE_LIVES = 2;
 const GAMEPAD_DEADZONE = 0.14;
 
 function clamp(val: number, min: number, max: number): number {
@@ -74,6 +81,8 @@ export function UrtamadasApp() {
   const [gameOver, setGameOver] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const isMutedRef = useRef(false);
   const wasNativeFullscreenRef = useRef(false);
   const wasGamepadYPressedRef = useRef(false);
   const wasGamepadRestartPressedRef = useRef(false);
@@ -90,10 +99,12 @@ export function UrtamadasApp() {
     enemyBullets: Bullet[];
     monsters: Monster[];
     gifts: Gift[];
+    poops: Poop[];
     explosions: ExplosionParticle[];
     floatingTexts: FloatingText[];
     nextMonsterId: number;
     nextGiftId: number;
+    nextPoopId: number;
     level: number;
     levelKills: number;
     bossSpawnedForLevel: boolean;
@@ -106,6 +117,7 @@ export function UrtamadasApp() {
     fireTimer: number;
     spawnTimer: number;
     giftTimer: number;
+    poopTimer: number;
     doubleShotTimer: number;
     rapidFireTimer: number;
     shieldTimer: number;
@@ -137,17 +149,20 @@ export function UrtamadasApp() {
       enemyBullets: [],
       monsters: [],
       gifts: [],
+      poops: [],
       explosions: [],
       floatingTexts: [],
       nextMonsterId: 1,
       nextGiftId: 1,
+      nextPoopId: 1,
       level: 1,
       levelKills: 0,
       bossSpawnedForLevel: false,
       levelBanner: null,
       fireTimer: 0,
       spawnTimer: 0.4,
-      giftTimer: 9,
+      giftTimer: 5,
+      poopTimer: 6,
       doubleShotTimer: 0,
       rapidFireTimer: 0,
       shieldTimer: 0,
@@ -170,6 +185,7 @@ export function UrtamadasApp() {
     st.enemyBullets = [];
     st.monsters = [];
     st.gifts = [];
+    st.poops = [];
     st.explosions = [];
     st.floatingTexts = [];
     st.level = 1;
@@ -178,7 +194,8 @@ export function UrtamadasApp() {
     st.levelBanner = null;
     st.fireTimer = 0;
     st.spawnTimer = 0.4;
-    st.giftTimer = 9;
+    st.giftTimer = 5;
+    st.poopTimer = 6;
     st.doubleShotTimer = 0;
     st.rapidFireTimer = 0;
     st.shieldTimer = 0;
@@ -294,6 +311,7 @@ export function UrtamadasApp() {
   // Billentyűzet figyelése (Balra / Jobbra nyíl, valamint A / D, és Space/Enter újraindításhoz)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      unlockSpaceAudio();
       const st = stateRef.current;
       if (!st) return;
 
@@ -526,7 +544,11 @@ export function UrtamadasApp() {
         st.fireTimer -= dt;
         if (st.fireTimer <= 0) {
           st.fireTimer = activeFireInterval;
-          if (st.doubleShotTimer > 0) {
+          const isDouble = st.doubleShotTimer > 0;
+          if (!isMutedRef.current) {
+            playPewSound(isDouble);
+          }
+          if (isDouble) {
             st.bullets.push(
               {
                 x: ship.x - 12,
@@ -577,7 +599,7 @@ export function UrtamadasApp() {
 
         st.spawnTimer -= dt;
         if (st.spawnTimer <= 0) {
-          const spawnScale = Math.max(0.45, 1 - (st.level - 1) * 0.1);
+          const spawnScale = Math.max(0.28, 1 - (st.level - 1) * 0.16);
           st.spawnTimer =
             MONSTER_SPAWN_INTERVAL * spawnScale * (0.75 + Math.random() * 0.5);
           st.monsters.push(createMonster(st.nextMonsterId++, worldW, st.level));
@@ -600,12 +622,12 @@ export function UrtamadasApp() {
           if (m.isAngry && m.y > 0 && m.y < worldH * 0.78) {
             m.shootTimer -= dt;
             if (m.shootTimer <= 0) {
-              const bossInterval = Math.max(0.32, 0.65 - (st.level - 1) * 0.05);
-              const angryInterval = Math.max(0.95, 1.9 - (st.level - 1) * 0.14);
+              const bossInterval = Math.max(0.22, 0.62 - (st.level - 1) * 0.08);
+              const angryInterval = Math.max(0.65, 1.75 - (st.level - 1) * 0.22);
               m.shootTimer = m.isBoss
                 ? bossInterval
-                : angryInterval + Math.random() * 0.7;
-              const speedBonus = Math.min(120, (st.level - 1) * 18);
+                : angryInterval + Math.random() * 0.6;
+              const speedBonus = Math.min(200, (st.level - 1) * 32);
               const bulletSpeed =
                 (m.isBoss ? BOSS_BULLET_SPEED : ENEMY_BULLET_SPEED) + speedBonus;
               const dx = ship.x - m.x;
@@ -736,6 +758,50 @@ export function UrtamadasApp() {
           }
         }
 
+        // 4c. Égből lehulló nagyon nagy, mosolygó kakidarabok (2 életük van; ha elmegy melletted, -2 élet!)
+        st.poopTimer -= dt;
+        if (st.poopTimer <= 0) {
+          const poopScale = Math.max(0.45, 1 - (st.level - 1) * 0.12);
+          st.poopTimer =
+            (POOP_SPAWN_MIN + Math.random() * (POOP_SPAWN_MAX - POOP_SPAWN_MIN)) *
+            poopScale;
+          st.poops.push(createPoop(st.nextPoopId++, worldW));
+        }
+
+        for (let i = st.poops.length - 1; i >= 0; i--) {
+          const p = st.poops[i];
+          if (p.hitFlash > 0) {
+            p.hitFlash = Math.max(0, p.hitFlash - dt * 8);
+          }
+          p.y += p.speedY * dt;
+          p.x = clamp(
+            p.baseX + Math.sin(st.time * 1.6 + p.phase) * 16,
+            p.radius + 16,
+            worldW - p.radius - 16
+          );
+
+          // Ha a kaki elmegy melletted (lemegy a képernyő alá), 2 életet veszítesz
+          if (p.y - p.radius > worldH) {
+            st.poops.splice(i, 1);
+            st.floatingTexts.push({
+              x: p.x,
+              y: worldH - 36,
+              text: `💩 -${POOP_DAMAGE_LIVES} ÉLET!`,
+              color: '#fbbf24',
+              life: 0,
+              maxLife: 1.3,
+            });
+            st.lives = Math.max(0, st.lives - POOP_DAMAGE_LIVES);
+            st.damageFlash = 1;
+            setLives(st.lives);
+
+            if (st.lives === 0) {
+              st.gameOver = true;
+              setGameOver(true);
+            }
+          }
+        }
+
         if (missedMonsters > 0) {
           st.lives = Math.max(0, st.lives - missedMonsters);
           st.damageFlash = 1;
@@ -772,6 +838,28 @@ export function UrtamadasApp() {
                   regularKillsThisFrame += 1;
                 }
                 st.monsters.splice(mi, 1);
+              }
+              break;
+            }
+          }
+
+          if (hit) {
+            st.bullets.splice(bi, 1);
+            continue;
+          }
+
+          // Lövedék eltalálja a kakidarabot (2 élete van)
+          for (let pi = st.poops.length - 1; pi >= 0; pi--) {
+            const p = st.poops[pi];
+            const dist = Math.hypot(b.x - p.x, b.y - p.y);
+            if (dist < b.radius + p.radius * 0.92) {
+              p.hp -= 1;
+              p.hitFlash = 1;
+              hit = true;
+              if (p.hp <= 0) {
+                st.explosions.push(...createExplosion(p.x, p.y, 'orange'));
+                st.poops.splice(pi, 1);
+                hitsThisFrame += 1;
               }
               break;
             }
@@ -850,6 +938,7 @@ export function UrtamadasApp() {
 
       drawSpaceBackground(ctx, st.stars, st.shootingStars, st.time, worldW, worldH);
       drawGifts(ctx, st.gifts, st.time);
+      drawPoops(ctx, st.poops, st.time);
       drawBullets(ctx, st.bullets);
       drawEnemyBullets(ctx, st.enemyBullets);
       drawMonsters(ctx, st.monsters, st.time);
@@ -932,6 +1021,7 @@ export function UrtamadasApp() {
 
   // Érintőképernyő és egér-húzás kezelése Pointer Events segítségével
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    unlockSpaceAudio();
     const st = stateRef.current;
     if (!st || st.gameOver) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -1067,7 +1157,23 @@ export function UrtamadasApp() {
           <button
             type="button"
             className="urtamadas__fs-btn"
-            onClick={toggleFullscreen}
+            onClick={() => {
+              unlockSpaceAudio();
+              const next = !isMuted;
+              isMutedRef.current = next;
+              setIsMuted(next);
+            }}
+          >
+            {isMuted ? '🔇 Hang ki' : '🔊 Hang be'}
+          </button>
+
+          <button
+            type="button"
+            className="urtamadas__fs-btn"
+            onClick={() => {
+              unlockSpaceAudio();
+              toggleFullscreen();
+            }}
           >
             {isFullscreen ? '✕ Kilépés' : '⛶ Teljes képernyő'}
           </button>
