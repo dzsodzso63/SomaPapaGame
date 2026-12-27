@@ -29,7 +29,6 @@ import {
 } from './monsters';
 import './UrtamadasApp.css';
 
-const SHIP_SPEED = 460; // px / másodperc billentyűzettel
 const SHIP_MARGIN_X = 36; // ne lógjon ki a képernyő széléről
 const SHIP_BOTTOM_OFFSET = 54;
 
@@ -76,6 +75,7 @@ export function UrtamadasApp() {
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const wasNativeFullscreenRef = useRef(false);
   const wasGamepadYPressedRef = useRef(false);
+  const wasGamepadRestartPressedRef = useRef(false);
   const gamepadDirRef = useRef(0);
 
   // Játékállapot ref-ben a 60 FPS-es animációs ciklushoz
@@ -366,7 +366,9 @@ export function UrtamadasApp() {
         if (Math.abs(rawAxisX) > GAMEPAD_DEADZONE) {
           const norm =
             (Math.abs(rawAxisX) - GAMEPAD_DEADZONE) / (1 - GAMEPAD_DEADZONE);
-          dir = clamp(norm, 0, 1) * Math.sign(rawAxisX);
+          // Finomabb görbe kis elmozdításoknál, teljes kitérésnél teljes sebesség
+          const curved = Math.pow(clamp(norm, 0, 1), 1.45);
+          dir = curved * Math.sign(rawAxisX);
         } else if (gp.buttons[14]?.pressed || (gp.buttons[14]?.value ?? 0) > 0.35) {
           dir = -1;
         } else if (gp.buttons[15]?.pressed || (gp.buttons[15]?.value ?? 0) > 0.35) {
@@ -378,12 +380,13 @@ export function UrtamadasApp() {
           yPressed = true;
         }
 
-        // A (0) vagy Start (9): újrakezdés game over esetén
+        // A (0), B (1), X (2), Select (8), Start (9): újrakezdés game over esetén
+        const restartButtons = [0, 1, 2, 8, 9];
         if (
-          gp.buttons[0]?.pressed ||
-          (gp.buttons[0]?.value ?? 0) > 0.35 ||
-          gp.buttons[9]?.pressed ||
-          (gp.buttons[9]?.value ?? 0) > 0.35
+          restartButtons.some(
+            (idx) =>
+              gp.buttons[idx]?.pressed || (gp.buttons[idx]?.value ?? 0) > 0.35
+          )
         ) {
           restartPressed = true;
         }
@@ -396,9 +399,14 @@ export function UrtamadasApp() {
       }
       wasGamepadYPressedRef.current = yPressed;
 
-      if (restartPressed && stateRef.current?.gameOver) {
+      if (
+        restartPressed &&
+        !wasGamepadRestartPressedRef.current &&
+        stateRef.current?.gameOver
+      ) {
         restartGame();
       }
+      wasGamepadRestartPressedRef.current = restartPressed;
     };
 
     const timerId = window.setInterval(pollGamepad, 12);
@@ -459,10 +467,12 @@ export function UrtamadasApp() {
 
         const keyDir = (st.keys.right ? 1 : 0) - (st.keys.left ? 1 : 0);
         const moveDir = keyDir !== 0 ? keyDir : gamepadDirRef.current;
-        const keyboardSpeed = Math.max(SHIP_SPEED, worldW * 0.58);
+        const maxMoveSpeed = Math.min(680, Math.max(400, worldW * 0.44));
         if (moveDir !== 0) {
           st.pointerTargetX = null;
-          ship.x += moveDir * keyboardSpeed * dt;
+          const targetVx = moveDir * maxMoveSpeed;
+          const smoothVx = ship.vx + (targetVx - ship.vx) * (1 - Math.exp(-14 * dt));
+          ship.x += smoothVx * dt;
         } else if (st.pointerTargetX !== null) {
           // Simán követi az ujjunkat / mutatónkat az érintőképernyőn
           const diff = st.pointerTargetX - ship.x;
@@ -997,7 +1007,7 @@ export function UrtamadasApp() {
                 className="urtamadas__overlay-btn"
                 onClick={restartGame}
               >
-                Újrajátszás
+                Újrajátszás (A / Start)
               </button>
             </div>
           )}
