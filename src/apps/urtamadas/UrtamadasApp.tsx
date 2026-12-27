@@ -32,7 +32,7 @@ import './UrtamadasApp.css';
 const SHIP_MARGIN_X = 36; // ne lógjon ki a képernyő széléről
 const SHIP_BOTTOM_OFFSET = 54;
 
-const MAX_LIVES = 3;
+const MAX_LIVES = 5;
 const FIRE_INTERVAL = 0.48; // másodpercenként ~2 lövés
 const BULLET_SPEED = 340;
 const ENEMY_BULLET_SPEED = 240;
