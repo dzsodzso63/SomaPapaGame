@@ -94,14 +94,20 @@ const MONSTER_PALETTES: Record<
 
 const VARIANTS: MonsterVariant[] = ['green', 'purple', 'orange'];
 
-/** Új űrszörny létrehozása a képernyő teteje felett */
-export function createMonster(id: number, worldWidth = SPACE_WIDTH): Monster {
+/** Új űrszörny létrehozása a képernyő teteje felett (szinttől függő nehézséggel) */
+export function createMonster(
+  id: number,
+  worldWidth = SPACE_WIDTH,
+  level = 1
+): Monster {
   const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
-  const isAngry = Math.random() < 0.28;
+  const angryChance = Math.min(0.65, 0.28 + Math.max(0, level - 1) * 0.06);
+  const isAngry = Math.random() < angryChance;
   const radius = isAngry ? 30 + Math.random() * 6 : 20 + Math.random() * 5;
   const margin = radius + 24;
   const span = Math.max(40, worldWidth - margin * 2);
   const baseX = margin + Math.random() * span;
+  const speedScale = 1 + Math.min(1.2, Math.max(0, level - 1) * 0.12);
 
   return {
     id,
@@ -109,7 +115,9 @@ export function createMonster(id: number, worldWidth = SPACE_WIDTH): Monster {
     y: -radius - 10,
     baseX,
     radius,
-    speedY: isAngry ? 60 + Math.random() * 40 : 75 + Math.random() * 60,
+    speedY:
+      (isAngry ? 60 + Math.random() * 40 : 75 + Math.random() * 60) *
+      speedScale,
     swayAmp: 12 + Math.random() * 24,
     swaySpeed: 1.4 + Math.random() * 1.6,
     phase: Math.random() * Math.PI * 2,

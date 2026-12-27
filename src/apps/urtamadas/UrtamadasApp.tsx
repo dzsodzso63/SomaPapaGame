@@ -43,6 +43,7 @@ const MONSTER_SPAWN_INTERVAL = 1.45;
 const KILLS_PER_LEVEL = 100;
 const GIFT_SPAWN_MIN = 10;
 const GIFT_SPAWN_MAX = 16;
+const GAMEPAD_DEADZONE = 0.14;
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -376,15 +377,46 @@ export function UrtamadasApp() {
       // 1. Háttér frissítése (mindig élő marad)
       updateSpaceBackground(st.stars, st.shootingStars, dt, worldW, worldH);
 
+      // Xbox / Gamepad bal joystick beolvasása
+      let gamepadDir = 0;
+      let gamepadRestart = false;
+      const gamepads = navigator.getGamepads?.();
+      if (gamepads) {
+        for (const gp of gamepads) {
+          if (!gp || !gp.connected) continue;
+          const rawAxisX = gp.axes[0] ?? 0;
+          if (Math.abs(rawAxisX) > GAMEPAD_DEADZONE) {
+            const norm =
+              (Math.abs(rawAxisX) - GAMEPAD_DEADZONE) / (1 - GAMEPAD_DEADZONE);
+            gamepadDir = clamp(norm, 0, 1) * Math.sign(rawAxisX);
+          } else if (gp.buttons[14]?.pressed) {
+            gamepadDir = -1;
+          } else if (gp.buttons[15]?.pressed) {
+            gamepadDir = 1;
+          }
+
+          if (st.gameOver && (gp.buttons[0]?.pressed || gp.buttons[9]?.pressed)) {
+            gamepadRestart = true;
+          }
+          break;
+        }
+      }
+
+      if (st.gameOver && gamepadRestart) {
+        restartGame();
+      }
+
       if (!st.gameOver) {
-        // 2. Űrhajó mozgatása
+        // 2. Űrhajó mozgatása (billentyűzet, Xbox bal joystick vagy érintőképernyő)
         const ship = st.ship;
         const prevX = ship.x;
 
-        const dir = (st.keys.right ? 1 : 0) - (st.keys.left ? 1 : 0);
+        const keyDir = (st.keys.right ? 1 : 0) - (st.keys.left ? 1 : 0);
+        const moveDir = keyDir !== 0 ? keyDir : gamepadDir;
         const keyboardSpeed = Math.max(SHIP_SPEED, worldW * 0.58);
-        if (dir !== 0) {
-          ship.x += dir * keyboardSpeed * dt;
+        if (moveDir !== 0) {
+          st.pointerTargetX = null;
+          ship.x += moveDir * keyboardSpeed * dt;
         } else if (st.pointerTargetX !== null) {
           // Simán követi az ujjunkat / mutatónkat az érintőképernyőn
           const diff = st.pointerTargetX - ship.x;
@@ -467,8 +499,10 @@ export function UrtamadasApp() {
 
         st.spawnTimer -= dt;
         if (st.spawnTimer <= 0) {
-          st.spawnTimer = MONSTER_SPAWN_INTERVAL * (0.75 + Math.random() * 0.5);
-          st.monsters.push(createMonster(st.nextMonsterId++, worldW));
+          const spawnScale = Math.max(0.45, 1 - (st.level - 1) * 0.1);
+          st.spawnTimer =
+            MONSTER_SPAWN_INTERVAL * spawnScale * (0.75 + Math.random() * 0.5);
+          st.monsters.push(createMonster(st.nextMonsterId++, worldW, st.level));
         }
 
         let missedMonsters = 0;
@@ -484,14 +518,18 @@ export function UrtamadasApp() {
             worldW - m.radius - 12
           );
 
-          // A nagyobb, mérges szörnyek és a főnök lőnek a hajónk felé
+          // A nagyobb, mérges szörnyek és a főnök lőnek a hajónk felé (szinttől függő tempóval)
           if (m.isAngry && m.y > 0 && m.y < worldH * 0.78) {
             m.shootTimer -= dt;
             if (m.shootTimer <= 0) {
+              const bossInterval = Math.max(0.32, 0.65 - (st.level - 1) * 0.05);
+              const angryInterval = Math.max(0.95, 1.9 - (st.level - 1) * 0.14);
               m.shootTimer = m.isBoss
-                ? 0.65
-                : 1.9 + Math.random() * 0.9;
-              const bulletSpeed = m.isBoss ? BOSS_BULLET_SPEED : ENEMY_BULLET_SPEED;
+                ? bossInterval
+                : angryInterval + Math.random() * 0.7;
+              const speedBonus = Math.min(120, (st.level - 1) * 18);
+              const bulletSpeed =
+                (m.isBoss ? BOSS_BULLET_SPEED : ENEMY_BULLET_SPEED) + speedBonus;
               const dx = ship.x - m.x;
               const dy = Math.max(80, ship.y - m.y);
               const dist = Math.hypot(dx, dy);
@@ -812,7 +850,7 @@ export function UrtamadasApp() {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [restartGame]);
 
   // Érintőképernyő és egér-húzás kezelése Pointer Events segítségével
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -935,7 +973,7 @@ export function UrtamadasApp() {
             <kbd className="urtamadas__key" aria-label="Jobbra nyíl">
               →
             </kbd>
-            vagy húzd az ujjad a képernyőn!
+            vagy húzd az ujjad, illetve használd az Xbox bal kart!
           </span>
 
           <button
