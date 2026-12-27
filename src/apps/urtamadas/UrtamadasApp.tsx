@@ -75,6 +75,7 @@ export function UrtamadasApp() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const wasNativeFullscreenRef = useRef(false);
+  const wasGamepadYPressedRef = useRef(false);
 
   // Játékállapot ref-ben a 60 FPS-es animációs ciklushoz
   const stateRef = useRef<{
@@ -290,6 +291,12 @@ export function UrtamadasApp() {
         return;
       }
 
+      if (e.key === 'y' || e.key === 'Y') {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         st.keys.left = true;
@@ -304,6 +311,12 @@ export function UrtamadasApp() {
     const handleKeyUp = (e: KeyboardEvent) => {
       const st = stateRef.current;
       if (!st) return;
+
+      if (e.key === 'y' || e.key === 'Y') {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
 
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         st.keys.left = false;
@@ -328,7 +341,7 @@ export function UrtamadasApp() {
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [restartGame]);
+  }, [restartGame, toggleFullscreen]);
 
   // Fő animációs ciklus
   useEffect(() => {
@@ -377,9 +390,10 @@ export function UrtamadasApp() {
       // 1. Háttér frissítése (mindig élő marad)
       updateSpaceBackground(st.stars, st.shootingStars, dt, worldW, worldH);
 
-      // Xbox / Gamepad bal joystick beolvasása
+      // Xbox / Gamepad bal joystick és gombok beolvasása
       let gamepadDir = 0;
       let gamepadRestart = false;
+      let gamepadYPressed = false;
       const gamepads = navigator.getGamepads?.();
       if (gamepads) {
         for (const gp of gamepads) {
@@ -395,12 +409,21 @@ export function UrtamadasApp() {
             gamepadDir = 1;
           }
 
+          if (gp.buttons[3]?.pressed) {
+            gamepadYPressed = true;
+          }
+
           if (st.gameOver && (gp.buttons[0]?.pressed || gp.buttons[9]?.pressed)) {
             gamepadRestart = true;
           }
           break;
         }
       }
+
+      if (gamepadYPressed && !wasGamepadYPressedRef.current) {
+        toggleFullscreen();
+      }
+      wasGamepadYPressedRef.current = gamepadYPressed;
 
       if (st.gameOver && gamepadRestart) {
         restartGame();
@@ -850,7 +873,7 @@ export function UrtamadasApp() {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [restartGame]);
+  }, [restartGame, toggleFullscreen]);
 
   // Érintőképernyő és egér-húzás kezelése Pointer Events segítségével
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
