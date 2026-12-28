@@ -7,6 +7,7 @@ import {
   drawTerrain,
   drawVehicle,
   drawWorldObject,
+  EARTH_ROAD_SEGMENTS,
 } from './drawWorld';
 import {
   drawFurnitureItem,
@@ -57,6 +58,7 @@ import type {
 } from './types';
 import {
   drawMallInterior,
+  FOOD_ITEMS,
   loadEconomy,
   MALL_HALF_H,
   MALL_HALF_W,
@@ -64,6 +66,7 @@ import {
   saveEconomy,
   SHOP_ITEMS,
   type EconomyState,
+  type FoodMenuItem,
   type ShopCategory,
   type ShopItem,
 } from './shopData';
@@ -128,6 +131,7 @@ function createInitialPlayer(color: string, outfit: OutfitConfig): PlayerState {
     insideHouseId: null,
     inSpace: false,
     rocketLaunchTimer: 0,
+    hunger: 10,
     color,
     outfit,
   };
@@ -189,6 +193,7 @@ export function SomaVilagaApp() {
   const [jobHudText, setJobHudText] = useState<string>('');
   const [petsOpen, setPetsOpen] = useState(false);
   const [todoOpen, setTodoOpen] = useState(false);
+  const [hungerHud, setHungerHud] = useState(10);
 
   const initialPetsRef = useRef<PetsSaveData | null>(null);
   if (!initialPetsRef.current) {
@@ -284,9 +289,10 @@ export function SomaVilagaApp() {
   const triggerJump = useCallback(() => {
     const p = playerRef.current;
     if (p.drivingVehicleId) {
-      const veh = vehiclesRef.current.find((v) => v.id === p.drivingVehicleId);
-      if (veh && veh.z <= 2) {
-        veh.vz = 260;
+      const activeVehicles = p.inSpace ? spaceVehiclesRef.current : vehiclesRef.current;
+      const veh = activeVehicles.find((v) => v.id === p.drivingVehicleId);
+      if (veh && (veh.z <= 2 || veh.kind === 'flyingcar')) {
+        veh.vz = veh.kind === 'flyingcar' ? 380 : 260;
         somaSounds.playHorn();
       }
       return;
@@ -347,6 +353,7 @@ export function SomaVilagaApp() {
     if (targetId) {
       const veh = activeVehicles.find((v) => v.id === targetId);
       if (!veh) return;
+      veh.npcDriverColor = undefined;
       p.drivingVehicleId = veh.id;
       p.isSwimming = false;
       p.vx = 0;
@@ -547,6 +554,26 @@ export function SomaVilagaApp() {
     if (item.applyOutfit) {
       setOutfit((prev) => ({ ...prev, ...item.applyOutfit }));
     }
+  }, []);
+
+  const eatFoodItem = useCallback((food: FoodMenuItem) => {
+    if (food.price > 0 && economyRef.current.coins < food.price) return;
+    if (food.price > 0) {
+      const nextEco: EconomyState = {
+        ...economyRef.current,
+        coins: economyRef.current.coins - food.price,
+      };
+      economyRef.current = nextEco;
+      saveEconomy(nextEco);
+      setEconomy(nextEco);
+    }
+    const p = playerRef.current;
+    p.hunger = Math.min(10, p.hunger + food.hungerRestore);
+    setHungerHud(Math.ceil(p.hunger));
+    somaSounds.playStarPickup();
+    setQuestToast(`${food.icon} Finom volt! Kajaszint: ${Math.ceil(p.hunger)}/10`);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setQuestToast(null), 2400);
   }, []);
 
   const updatePets = useCallback((updater: (prev: PetsSaveData) => PetsSaveData) => {
@@ -1016,8 +1043,9 @@ export function SomaVilagaApp() {
           veh.x += veh.vx * dt;
           veh.y += veh.vy * dt;
           veh.z += veh.vz * dt;
-          if (veh.z <= 0) {
-            veh.z = 0;
+          const minVehZ = veh.kind === 'flyingcar' ? 22 : 0;
+          if (veh.z <= minVehZ) {
+            veh.z = minVehZ;
             veh.vz = 0;
           }
 
@@ -1390,10 +1418,18 @@ export function SomaVilagaApp() {
       }
 
       // Vízszintes mozgás és súrlódás
-      const isSprinting =
+      const wantsSprint =
         sprintToggleRef.current ||
         keys.has('ShiftLeft') ||
         keys.has('ShiftRight');
+      const isSprinting = wantsSprint && p.hunger > 0;
+      if (wantsSprint && p.hunger <= 0 && sprintToggleRef.current) {
+        sprintToggleRef.current = false;
+        setSprintToggle(false);
+        setQuestToast('🍔 Éhes vagy! Egyél valamit egy büfében vagy étteremben!');
+        if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = window.setTimeout(() => setQuestToast(null), 2800);
+      }
       const turboBonus = economyRef.current.turboSpeed ? 1.28 : 1;
       const sprintMult = (isSprinting ? 2.45 : 1) * turboBonus;
       const accel = (p.onGround ? MOVE_ACCEL : AIR_ACCEL) * sprintMult;
@@ -1424,6 +1460,9 @@ export function SomaVilagaApp() {
 
       if (isSprinting && p.onGround && !p.isSwimming && speed > 220 && Math.random() < dt * 14) {
         spawnDust(p.x, p.y, p.z, 1, '#f1f5f9');
+      }
+      if (isSprinting && speed > 180) {
+        p.hunger = Math.max(0, p.hunger - 0.42 * dt);
       }
 
       if (p.isSwimming && speed > 30 && Math.random() < dt * 8) {
@@ -1525,11 +1564,35 @@ export function SomaVilagaApp() {
       let closestVeh: Vehicle | null = null;
       let closestDist = 92;
       for (const veh of vehicles) {
-        const vDamp = Math.exp(-5 * dt);
-        veh.vx *= vDamp;
-        veh.vy *= vDamp;
-        veh.x += veh.vx * dt;
-        veh.y += veh.vy * dt;
+        if (veh.npcDriverColor) {
+          // Önállóan közlekedő NPC autó!
+          veh.npcTimer = (veh.npcTimer ?? 2) - dt;
+          if (veh.npcTimer <= 0) {
+            veh.npcTimer = 2.5 + Math.random() * 4;
+            const turn = (Math.random() < 0.5 ? 1 : -1) * (Math.PI / 2);
+            veh.angle += turn;
+          }
+          const cruiseSpeed = veh.kind === 'supercar' ? 270 : 210;
+          veh.vx = Math.cos(veh.angle) * cruiseSpeed;
+          veh.vy = Math.sin(veh.angle) * cruiseSpeed;
+          veh.x += veh.vx * dt;
+          veh.y += veh.vy * dt;
+          veh.bouncePhase += (cruiseSpeed / 22) * dt;
+          if (veh.x < -limitX || veh.x > limitX) {
+            veh.x = Math.max(-limitX, Math.min(limitX, veh.x));
+            veh.angle = Math.PI - veh.angle;
+          }
+          if (veh.y < -limitY || veh.y > limitY) {
+            veh.y = Math.max(-limitY, Math.min(limitY, veh.y));
+            veh.angle = -veh.angle;
+          }
+        } else {
+          const vDamp = Math.exp(-5 * dt);
+          veh.vx *= vDamp;
+          veh.vy *= vDamp;
+          veh.x += veh.vx * dt;
+          veh.y += veh.vy * dt;
+        }
         if (veh.z > 0 || veh.vz !== 0) {
           veh.vz -= GRAVITY * dt;
           veh.z = Math.max(0, veh.z + veh.vz * dt);
@@ -1749,6 +1812,13 @@ export function SomaVilagaApp() {
           animal.z = 95 + Math.sin(animal.phase * 2.5) * 18;
           continue;
         }
+        if (animal.kind === 'spacejelly') {
+          animal.phase += dt * 0.9;
+          animal.x = animal.homeX + Math.cos(animal.phase) * 90;
+          animal.y = animal.homeY + Math.sin(animal.phase * 0.7) * 70;
+          animal.z = 38 + Math.sin(animal.phase * 2) * 12;
+          continue;
+        }
 
         // Földi / vízi állatok (bárány, nyuszi, kacsa)
         animal.wanderTimer -= dt;
@@ -1756,7 +1826,7 @@ export function SomaVilagaApp() {
         if (distToPlayer < 110 && (animal.kind === 'sheep' || animal.kind === 'bunny')) {
           questStatsRef.current.visitedAnimalIds.add(animal.id);
         }
-        if (distToPlayer < 95 && animal.kind !== 'duck' && !animal.rideable) {
+        if (distToPlayer < 95 && animal.kind !== 'duck' && !animal.rideable && animal.kind !== 'npc') {
           // Ha Soma közel megy, vidáman elugrándoznak
           const awayAngle = Math.atan2(animal.y - p.y, animal.x - p.x);
           const fleeSpeed = animal.kind === 'bunny' ? 145 : 95;
@@ -1843,6 +1913,10 @@ export function SomaVilagaApp() {
           if (d < 120) {
             nearShop = { category: 'petshop', name: 'Kis kedvenc bolt' };
           }
+        } else if (obj.kind === 'buffet' || obj.kind === 'restaurant') {
+          if (d < 125) {
+            nearShop = { category: 'food', name: obj.label ?? 'Büfé' };
+          }
         }
       }
       if (nearMall !== nearbyMallRef.current) {
@@ -1910,6 +1984,7 @@ export function SomaVilagaApp() {
       questSyncTimerRef.current += dt;
       if (questSyncTimerRef.current >= 0.25) {
         questSyncTimerRef.current = 0;
+        setHungerHud(Math.ceil(p.hunger));
         syncQuests();
 
         // Aktív munka előrehaladásának ellenőrzése
@@ -2219,35 +2294,64 @@ export function SomaVilagaApp() {
           mCtx.fillStyle = p.inSpace ? '#334155' : '#6ec25c';
           mCtx.fillRect(0, 0, mw, mh);
 
-          // Ösvények
-          mCtx.strokeStyle = '#e7d3a3';
-          mCtx.lineWidth = 3;
-          mCtx.beginPath();
-          mCtx.moveTo(toMx(-1280), toMy(0));
-          mCtx.lineTo(toMx(1280), toMy(0));
-          mCtx.moveTo(toMx(0), toMy(-840));
-          mCtx.lineTo(toMx(0), toMy(840));
-          mCtx.stroke();
+          // Autóutak a térképen
+          if (!p.inSpace) {
+            mCtx.strokeStyle = '#334155';
+            mCtx.lineWidth = 3.5;
+            for (const [x1, y1, x2, y2] of EARTH_ROAD_SEGMENTS) {
+              mCtx.beginPath();
+              mCtx.moveTo(toMx(x1), toMy(y1));
+              mCtx.lineTo(toMx(x2), toMy(y2));
+              mCtx.stroke();
+            }
+            mCtx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
+            mCtx.lineWidth = 0.8;
+            for (const [x1, y1, x2, y2] of EARTH_ROAD_SEGMENTS) {
+              mCtx.beginPath();
+              mCtx.moveTo(toMx(x1), toMy(y1));
+              mCtx.lineTo(toMx(x2), toMy(y2));
+              mCtx.stroke();
+            }
+          } else {
+            mCtx.strokeStyle = '#0ea5e9';
+            mCtx.lineWidth = 2.5;
+            mCtx.beginPath();
+            mCtx.moveTo(toMx(-4500), toMy(0));
+            mCtx.lineTo(toMx(4500), toMy(0));
+            mCtx.moveTo(toMx(0), toMy(-3500));
+            mCtx.lineTo(toMx(0), toMy(3500));
+            mCtx.stroke();
+          }
 
           // Keret
           mCtx.strokeStyle = '#9a6332';
           mCtx.lineWidth = 3;
           mCtx.strokeRect(1.5, 1.5, mw - 3, mh - 3);
 
-          // Tavak, házak, tábortüzek, csillagok
+          // Tavak, medence, házak, felhőkarcolók, tábortüzek, csillagok
           for (const obj of objects) {
             const mx = toMx(obj.x);
             const my = toMy(obj.y);
-            if (obj.kind === 'pond') {
+            if (obj.kind === 'pond' || obj.kind === 'pool') {
               mCtx.fillStyle = '#0ea5e9';
               mCtx.beginPath();
               mCtx.arc(
                 mx,
                 my,
-                Math.max(3, (obj.radius / WORLD_CONFIG.width) * mw),
+                Math.max(3, (obj.radius / activeConfig.width) * mw),
                 0,
                 Math.PI * 2
               );
+              mCtx.fill();
+            } else if (obj.kind === 'skyscraper') {
+              mCtx.fillStyle = p.inSpace ? '#818cf8' : '#0f172a';
+              mCtx.fillRect(mx - 2, my - 2, 4, 4);
+              mCtx.fillStyle = '#38bdf8';
+              mCtx.fillRect(mx - 1, my - 1, 2, 2);
+            } else if (obj.kind === 'spacedome') {
+              mCtx.fillStyle = '#38bdf8';
+              mCtx.beginPath();
+              mCtx.arc(mx, my, 3, 0, Math.PI * 2);
               mCtx.fill();
             } else if (obj.kind === 'house') {
               mCtx.fillStyle = obj.color ?? '#ef4444';
@@ -2460,6 +2564,21 @@ export function SomaVilagaApp() {
               <div className="soma-vilaga__pill" aria-label="Pénz">
                 💰 {economy.coins}
               </div>
+              <div
+                className="soma-vilaga__pill"
+                style={{
+                  background:
+                    hungerHud <= 0
+                      ? 'rgba(254, 202, 202, 0.95)'
+                      : hungerHud <= 3
+                        ? 'rgba(254, 240, 138, 0.95)'
+                        : undefined,
+                }}
+                aria-label="Kajaszint"
+                title="Kajaszint (futáskor csökken, büfében/étteremben tölthető)"
+              >
+                🍔 {hungerHud}/10
+              </div>
             </div>
 
             <div className="soma-vilaga__hud-group">
@@ -2555,7 +2674,9 @@ export function SomaVilagaApp() {
                     ? '💅'
                     : nearbyShopInfo.category === 'petshop'
                       ? '🐾'
-                      : '🏪'}{' '}
+                      : nearbyShopInfo.category === 'food'
+                        ? '🍕'
+                        : '🏪'}{' '}
                   {nearbyShopInfo.name}
                 </button>
               ) : null}
@@ -2615,6 +2736,13 @@ export function SomaVilagaApp() {
                 }`}
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  if (playerRef.current.hunger <= 0) {
+                    somaSounds.playBonk();
+                    setQuestToast('🍔 Éhes vagy! Egyél valamit egy büfében vagy étteremben!');
+                    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+                    toastTimerRef.current = window.setTimeout(() => setQuestToast(null), 2800);
+                    return;
+                  }
                   setSprintToggle((prev) => !prev);
                 }}
               >
@@ -2815,7 +2943,9 @@ export function SomaVilagaApp() {
                         ? '🧸 Játékbolt'
                         : openShopModal.category === 'petshop'
                           ? '🐾 Kis kedvenc bolt'
-                          : '👕 Divatbolt'}{' '}
+                          : openShopModal.category === 'food'
+                            ? `🍕 ${openShopModal.name}`
+                            : '👕 Divatbolt'}{' '}
                     — 💰 {economy.coins}
                   </h2>
                   <button
@@ -2829,6 +2959,29 @@ export function SomaVilagaApp() {
                 </div>
 
                 <div className="soma-vilaga__quest-list">
+                  {openShopModal.category === 'food' &&
+                    FOOD_ITEMS.map((food) => {
+                      const canAfford = economy.coins >= food.price;
+                      return (
+                        <div key={food.id} className="soma-vilaga__quest-item">
+                          <div className="soma-vilaga__quest-row">
+                            <span className="soma-vilaga__quest-name">
+                              {food.icon} {food.name}
+                            </span>
+                            <button
+                              type="button"
+                              className="soma-vilaga__wardrobe-chip soma-vilaga__wardrobe-chip--active"
+                              disabled={!canAfford}
+                              onClick={() => eatFoodItem(food)}
+                            >
+                              {food.price === 0 ? 'Ingyen eszik' : `Eszik (💰 ${food.price})`}
+                            </button>
+                          </div>
+                          <p className="soma-vilaga__quest-desc">{food.description}</p>
+                        </div>
+                      );
+                    })}
+
                   {openShopModal.category === 'petshop' &&
                     PET_CATALOG.map((petItem) => {
                       const canAfford = economy.coins >= petItem.price;

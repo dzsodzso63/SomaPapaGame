@@ -1,10 +1,10 @@
 import type { Animal, GrassPatch, Vehicle, WorldConfig, WorldObject } from './types';
 
 export const WORLD_CONFIG: WorldConfig = {
-  width: 30000,
-  height: 22500,
-  halfW: 15000,
-  halfH: 11250,
+  width: 44000,
+  height: 33000,
+  halfW: 22000,
+  halfH: 16500,
 };
 
 export const CHARACTER_COLORS = [
@@ -141,6 +141,55 @@ export function createInitialWorldObjects(): WorldObject[] {
     radius: 120,
     height: 4,
     passable: true,
+  });
+
+  // Büfék és Éttermek!
+  objects.push({
+    id: 'building-buffet-1',
+    kind: 'buffet',
+    x: -200,
+    y: 260,
+    z: 0,
+    radius: 56,
+    height: 98,
+    label: 'Soma Büfé',
+    color: '#f97316',
+  });
+
+  objects.push({
+    id: 'building-restaurant-1',
+    kind: 'restaurant',
+    x: 190,
+    y: -250,
+    z: 0,
+    radius: 64,
+    height: 112,
+    label: 'Pizza Étterem',
+    color: '#e11d48',
+  });
+
+  objects.push({
+    id: 'building-buffet-2',
+    kind: 'buffet',
+    x: -2200,
+    y: 1400,
+    z: 0,
+    radius: 56,
+    height: 98,
+    label: 'Erdei Büfé',
+    color: '#f97316',
+  });
+
+  objects.push({
+    id: 'building-restaurant-2',
+    kind: 'restaurant',
+    x: 2600,
+    y: 1600,
+    z: 0,
+    radius: 64,
+    height: 112,
+    label: 'Tóparti Étterem',
+    color: '#e11d48',
   });
 
   objects.push({
@@ -372,6 +421,74 @@ export function createInitialWorldObjects(): WorldObject[] {
     });
   }
 
+  // Központi felhőkarcolók közvetlenül a kezdőterület körül, hogy azonnal látszódjanak!
+  const centralSkyscrapers = [
+    [-250, -360, 220, '#38bdf8'],
+    [250, -360, 260, '#818cf8'],
+    [-540, -80, 240, '#64748b'],
+    [540, -80, 280, '#0ea5e9'],
+    [-520, 220, 200, '#475569'],
+    [520, 220, 230, '#38bdf8'],
+  ] as const;
+  for (let i = 0; i < centralSkyscrapers.length; i++) {
+    const [sx, sy, sh, sc] = centralSkyscrapers[i];
+    objects.push({
+      id: nextId('sky-center'),
+      kind: 'skyscraper',
+      x: sx,
+      y: sy,
+      z: 0,
+      radius: 54,
+      height: sh,
+      color: sc,
+      variant: i % 3,
+    });
+  }
+
+  // Városok és jó sok Felhőkarcoló!
+  const cityCenters = [
+    { x: -750, y: -620 },
+    { x: 920, y: -680 },
+    { x: -4500, y: -3200 },
+    { x: 4800, y: -3100 },
+    { x: -4600, y: 3400 },
+    { x: 4500, y: 3300 },
+    { x: -11500, y: -8200 },
+    { x: 11800, y: -7900 },
+    { x: -11200, y: 8400 },
+    { x: 11500, y: 8100 },
+    { x: 0, y: -9200 },
+    { x: 0, y: 9200 },
+    { x: -14500, y: 0 },
+    { x: 14500, y: 0 },
+  ];
+  const skyscraperColors = ['#38bdf8', '#64748b', '#818cf8', '#0ea5e9', '#475569'];
+  for (const cc of cityCenters) {
+    const offsets = [
+      [-180, -160, 220],
+      [170, -160, 270],
+      [-170, 160, 200],
+      [180, 150, 250],
+      [0, -270, 310],
+      [-310, 0, 240],
+      [310, 0, 260],
+      [0, 260, 210],
+    ];
+    for (let i = 0; i < offsets.length; i++) {
+      objects.push({
+        id: nextId('sky'),
+        kind: 'skyscraper',
+        x: cc.x + offsets[i][0],
+        y: cc.y + offsets[i][1],
+        z: 0,
+        radius: 54,
+        height: offsets[i][2],
+        color: skyscraperColors[(i + Math.abs(cc.x)) % skyscraperColors.length],
+        variant: i % 3,
+      });
+    }
+  }
+
   // Nagyobb világ szétszórt tavakkal, fákkal, sziklákkal, trambulinokkal és virágokkal
   const rand = seededRandom(1337);
 
@@ -506,7 +623,7 @@ export function createInitialWorldObjects(): WorldObject[] {
   }
 
   // Gyűjthető aranycsillagok a hatalmas világban
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 84; i++) {
     const sx = (rand() - 0.5) * (WORLD_CONFIG.width - 1200);
     const sy = (rand() - 0.5) * (WORLD_CONFIG.height - 1200);
     objects.push({
@@ -1017,6 +1134,252 @@ export function createInitialVehicles(): Vehicle[] {
       wheelSpin: 0,
       bouncePhase: 0,
     },
+    // Szuperautók (Porsche, Ferrari, Lamborghini, Sportkupé)!
+    {
+      id: 'veh-porsche-1',
+      kind: 'supercar',
+      name: 'Porsche 911',
+      x: -110,
+      y: 170,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 0,
+      radius: 35,
+      maxSpeed: 820,
+      accel: 2600,
+      color: '#facc15',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-ferrari-1',
+      kind: 'supercar',
+      name: 'Piros Ferrari',
+      x: 180,
+      y: 180,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 3.14,
+      radius: 35,
+      maxSpeed: 840,
+      accel: 2700,
+      color: '#dc2626',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-lambo-1',
+      kind: 'supercar',
+      name: 'Neon Lamborghini',
+      x: -680,
+      y: -460,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 0.4,
+      radius: 35,
+      maxSpeed: 850,
+      accel: 2750,
+      color: '#84cc16',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-porsche-2',
+      kind: 'supercar',
+      name: 'Fehér Porsche',
+      x: 880,
+      y: -480,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 2.2,
+      radius: 35,
+      maxSpeed: 820,
+      accel: 2600,
+      color: '#f8fafc',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-sport-cyan',
+      kind: 'supercar',
+      name: 'Kék Sportkupé',
+      x: -4400,
+      y: -3000,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 0,
+      radius: 35,
+      maxSpeed: 810,
+      accel: 2550,
+      color: '#0ea5e9',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-sport-purple',
+      kind: 'supercar',
+      name: 'Lila Szuperautó',
+      x: 4700,
+      y: -2900,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 1.8,
+      radius: 35,
+      maxSpeed: 830,
+      accel: 2650,
+      color: '#9333ea',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-porsche-3',
+      kind: 'supercar',
+      name: 'Narancs Porsche',
+      x: 4400,
+      y: 3100,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 2.7,
+      radius: 35,
+      maxSpeed: 820,
+      accel: 2600,
+      color: '#f97316',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'veh-ferrari-2',
+      kind: 'supercar',
+      name: 'Fekete Sportautó',
+      x: -4500,
+      y: 3200,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: -0.5,
+      radius: 35,
+      maxSpeed: 840,
+      accel: 2700,
+      color: '#1e293b',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    // Önállóan közlekedő NPC autók (emberek ülnek bennük, de átveheted őket!)
+    {
+      id: 'veh-npc-1',
+      kind: 'car',
+      name: 'Városi Taxi',
+      x: -600,
+      y: 0,
+      z: 0,
+      vx: 220,
+      vy: 0,
+      vz: 0,
+      angle: 0,
+      radius: 34,
+      maxSpeed: 520,
+      accel: 1750,
+      color: '#facc15',
+      wheelSpin: 0,
+      bouncePhase: 0,
+      npcDriverColor: '#3b82f6',
+      npcTimer: 4,
+    },
+    {
+      id: 'veh-npc-2',
+      kind: 'supercar',
+      name: 'Kék Porsche',
+      x: 0,
+      y: -520,
+      z: 0,
+      vx: 0,
+      vy: 260,
+      vz: 0,
+      angle: 1.57,
+      radius: 35,
+      maxSpeed: 820,
+      accel: 2600,
+      color: '#2563eb',
+      wheelSpin: 0,
+      bouncePhase: 0,
+      npcDriverColor: '#ec4899',
+      npcTimer: 5,
+    },
+    {
+      id: 'veh-npc-3',
+      kind: 'car',
+      name: 'Piros Városi Autó',
+      x: -4200,
+      y: -3200,
+      z: 0,
+      vx: 240,
+      vy: 0,
+      vz: 0,
+      angle: 0,
+      radius: 34,
+      maxSpeed: 520,
+      accel: 1750,
+      color: '#ef4444',
+      wheelSpin: 0,
+      bouncePhase: 0,
+      npcDriverColor: '#22c55e',
+      npcTimer: 6,
+    },
+    {
+      id: 'veh-npc-4',
+      kind: 'supercar',
+      name: 'Ezüst Porsche',
+      x: 4200,
+      y: 3300,
+      z: 0,
+      vx: -250,
+      vy: 0,
+      vz: 0,
+      angle: 3.14,
+      radius: 35,
+      maxSpeed: 820,
+      accel: 2600,
+      color: '#cbd5e1',
+      wheelSpin: 0,
+      bouncePhase: 0,
+      npcDriverColor: '#f97316',
+      npcTimer: 4,
+    },
+    {
+      id: 'veh-npc-5',
+      kind: 'car',
+      name: 'Zöld Kisautó',
+      x: 0,
+      y: -9000,
+      z: 0,
+      vx: 210,
+      vy: 0,
+      vz: 0,
+      angle: 0,
+      radius: 34,
+      maxSpeed: 520,
+      accel: 1750,
+      color: '#10b981',
+      wheelSpin: 0,
+      bouncePhase: 0,
+      npcDriverColor: '#a855f7',
+      npcTimer: 5,
+    },
   ];
 }
 
@@ -1027,7 +1390,7 @@ export function createInitialAnimals(): Animal[] {
 
   // Madarak az égen
   const birdColors = ['#38bdf8', '#f472b6', '#facc15', '#fb923c', '#ffffff'];
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 84; i++) {
     const hx = (rand() - 0.5) * (WORLD_CONFIG.width - 1200);
     const hy = (rand() - 0.5) * (WORLD_CONFIG.height - 1200);
     animals.push({
@@ -1085,7 +1448,7 @@ export function createInitialAnimals(): Animal[] {
   }
 
   // Bárányok a réten
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 65; i++) {
     const sx = (rand() - 0.5) * (WORLD_CONFIG.width - 1000);
     const sy = (rand() - 0.5) * (WORLD_CONFIG.height - 1000);
     animals.push({
@@ -1108,7 +1471,7 @@ export function createInitialAnimals(): Animal[] {
 
   // Nyuszik a bokrok és virágok között
   const bunnyColors = ['#f8fafc', '#e7d3b5', '#cbd5e1'];
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 65; i++) {
     const bx = (rand() - 0.5) * (WORLD_CONFIG.width - 1000);
     const by = (rand() - 0.5) * (WORLD_CONFIG.height - 1000);
     animals.push({
@@ -1168,6 +1531,66 @@ export function createInitialAnimals(): Animal[] {
       wanderTimer: rand() * 3,
       phase: rand() * Math.PI * 2,
       color: r.color,
+    });
+  }
+
+  // Véletlenszerűen sétálgató emberek (NPC-k), hogy ne legyél egyedül!
+  const npcShirtColors = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#ec4899', '#a855f7', '#f97316'];
+  // 16 ember közvetlenül a kezdőterület körül, hogy rögtön látszódjanak!
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const dist = 110 + (i % 3) * 80;
+    const nx = Math.cos(ang) * dist;
+    const ny = Math.sin(ang) * dist;
+    animals.push({
+      id: `npc-near-${idx++}`,
+      kind: 'npc',
+      x: nx,
+      y: ny,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      facing: rand() * Math.PI * 2,
+      homeX: 0,
+      homeY: 40,
+      wanderTimer: rand() * 1.5,
+      phase: rand() * Math.PI * 2,
+      color: npcShirtColors[i % npcShirtColors.length],
+    });
+  }
+  const npcSpots = [
+    [0, 0],
+    [-320, -180],
+    [320, -180],
+    [-250, 240],
+    [250, 240],
+    [-750, -620],
+    [920, -680],
+    [-4500, -3200],
+    [4800, -3100],
+    [-4600, 3400],
+    [4500, 3300],
+  ];
+  for (let i = 0; i < 84; i++) {
+    const spot = npcSpots[i % npcSpots.length];
+    const nx = spot[0] + (rand() - 0.5) * 420;
+    const ny = spot[1] + (rand() - 0.5) * 320;
+    animals.push({
+      id: `npc-${idx++}`,
+      kind: 'npc',
+      x: nx,
+      y: ny,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      facing: rand() * Math.PI * 2,
+      homeX: spot[0],
+      homeY: spot[1],
+      wanderTimer: rand() * 2,
+      phase: rand() * Math.PI * 2,
+      color: npcShirtColors[i % npcShirtColors.length],
     });
   }
 

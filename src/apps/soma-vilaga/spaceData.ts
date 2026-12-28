@@ -46,6 +46,89 @@ export function createSpaceObjects(): WorldObject[] {
     label: 'Holdbázis',
   });
 
+  // Űr-boltok és Űr-büfék a központban
+  objects.push({
+    id: 'sp-shop-fashion',
+    kind: 'shop',
+    x: -340,
+    y: -240,
+    z: 0,
+    radius: 58,
+    height: 105,
+    label: 'Űr-Divatbolt',
+    color: '#8b5cf6',
+  });
+  objects.push({
+    id: 'sp-buffet',
+    kind: 'buffet',
+    x: 340,
+    y: -240,
+    z: 0,
+    radius: 56,
+    height: 98,
+    label: 'Űr-Büfé',
+    color: '#06b6d4',
+  });
+  objects.push({
+    id: 'sp-salon',
+    kind: 'salon',
+    x: -340,
+    y: 220,
+    z: 0,
+    radius: 64,
+    height: 110,
+    label: 'Űr-Szalon',
+  });
+  objects.push({
+    id: 'sp-petshop',
+    kind: 'petshop',
+    x: 340,
+    y: 220,
+    z: 0,
+    radius: 58,
+    height: 105,
+    label: 'Űr-Kedvencbolt',
+    color: '#10b981',
+  });
+
+  // Űrvárosok (kupolák + neon felhőkarcolók!)
+  const spaceCities = [
+    { x: 0, y: -850 },
+    { x: -2600, y: -1800 },
+    { x: 2800, y: -1700 },
+    { x: -2700, y: 2000 },
+    { x: 2600, y: 1900 },
+  ];
+  for (const sc of spaceCities) {
+    objects.push({
+      id: nextId('dome'),
+      kind: 'spacedome',
+      x: sc.x,
+      y: sc.y,
+      z: 0,
+      radius: 78,
+      height: 110,
+      color: '#38bdf8',
+    });
+    for (const [ox, oy, h] of [
+      [-180, -140, 230],
+      [180, -140, 250],
+      [-170, 140, 200],
+      [170, 140, 220],
+    ]) {
+      objects.push({
+        id: nextId('sky'),
+        kind: 'skyscraper',
+        x: sc.x + ox,
+        y: sc.y + oy,
+        z: 0,
+        radius: 54,
+        height: h,
+        color: '#312e81',
+      });
+    }
+  }
+
   // Kráterek (átjárható, fényes holdkráterek)
   for (let i = 0; i < 42; i++) {
     const cx = (rand() - 0.5) * (SPACE_CONFIG.width - 1000);
@@ -222,6 +305,79 @@ export function createSpaceVehicles(): Vehicle[] {
       wheelSpin: 0,
       bouncePhase: 0,
     },
+    // Repülőautók az űrben!
+    {
+      id: 'sp-fly-1',
+      kind: 'flyingcar',
+      name: 'Űr-Porsche',
+      x: -160,
+      y: 120,
+      z: 22,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 0,
+      radius: 34,
+      maxSpeed: 880,
+      accel: 2800,
+      color: '#38bdf8',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'sp-fly-2',
+      kind: 'flyingcar',
+      name: 'Neon Repülőautó',
+      x: 170,
+      y: 140,
+      z: 22,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 3.1,
+      radius: 34,
+      maxSpeed: 880,
+      accel: 2800,
+      color: '#ec4899',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'sp-fly-3',
+      kind: 'flyingcar',
+      name: 'Arany Űrsikló',
+      x: 0,
+      y: -650,
+      z: 22,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 1.5,
+      radius: 34,
+      maxSpeed: 900,
+      accel: 2900,
+      color: '#facc15',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
+    {
+      id: 'sp-fly-4',
+      kind: 'flyingcar',
+      name: 'Lila Repülőautó',
+      x: -2450,
+      y: -1650,
+      z: 22,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      angle: 0.4,
+      radius: 34,
+      maxSpeed: 880,
+      accel: 2800,
+      color: '#a855f7',
+      wheelSpin: 0,
+      bouncePhase: 0,
+    },
   ];
 }
 
@@ -232,7 +388,7 @@ export function createSpaceAnimals(): Animal[] {
 
   // Barátságos űrlények
   const alienColors = ['#4ade80', '#a78bfa', '#22d3ee', '#f472b6'];
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 56; i++) {
     const ax = (rand() - 0.5) * (SPACE_CONFIG.width - 1000);
     const ay = (rand() - 0.5) * (SPACE_CONFIG.height - 1000);
     animals.push({
@@ -253,8 +409,31 @@ export function createSpaceAnimals(): Animal[] {
     });
   }
 
+  // Világító űr-medúzák
+  const jellyColors = ['#22d3ee', '#f472b6', '#c084fc', '#fde047'];
+  for (let i = 0; i < 26; i++) {
+    const jx = (rand() - 0.5) * (SPACE_CONFIG.width - 1000);
+    const jy = (rand() - 0.5) * (SPACE_CONFIG.height - 1000);
+    animals.push({
+      id: `jelly-${idx++}`,
+      kind: 'spacejelly',
+      x: jx,
+      y: jy,
+      z: 36 + rand() * 25,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      facing: rand() * Math.PI * 2,
+      homeX: jx,
+      homeY: jy,
+      wanderTimer: rand() * 3,
+      phase: rand() * Math.PI * 2,
+      color: jellyColors[i % jellyColors.length],
+    });
+  }
+
   // Mini UFO-k az űrégen
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 28; i++) {
     const ux = (rand() - 0.5) * (SPACE_CONFIG.width - 1200);
     const uy = (rand() - 0.5) * (SPACE_CONFIG.height - 1200);
     animals.push({
@@ -369,7 +548,24 @@ export function drawSpaceTerrain(
   }
   ctx.restore();
 
-  // Központi holdbázis kilövő-tér
+  // Központi holdbázis kilövő-tér + neon űr-autóutak
+  ctx.save();
+  ctx.strokeStyle = '#0ea5e9';
+  ctx.lineWidth = 46 * cam.zoom;
+  ctx.lineCap = 'round';
+  const rL = worldToScreen(-4500, 0, 0, cam);
+  const rR = worldToScreen(4500, 0, 0, cam);
+  const rT = worldToScreen(0, -3500, 0, cam);
+  const rB = worldToScreen(0, 3500, 0, cam);
+  ctx.globalAlpha = 0.28;
+  ctx.beginPath();
+  ctx.moveTo(rL.x, rL.y);
+  ctx.lineTo(rR.x, rR.y);
+  ctx.moveTo(rT.x, rT.y);
+  ctx.lineTo(rB.x, rB.y);
+  ctx.stroke();
+  ctx.restore();
+
   const center = worldToScreen(0, 0, 0, cam);
   ctx.save();
   ctx.fillStyle = '#1e293b';

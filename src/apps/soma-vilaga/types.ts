@@ -78,12 +78,13 @@ export interface PlayerState {
   insideHouseId: string | null;
   inSpace: boolean;
   rocketLaunchTimer: number;
+  hunger: number; // 0..10 kajaszint
 
   color: string;
   outfit: OutfitConfig;
 }
 
-export type VehicleKind = 'car' | 'tractor' | 'quad';
+export type VehicleKind = 'car' | 'tractor' | 'quad' | 'supercar' | 'flyingcar';
 
 export interface Vehicle {
   id: string;
@@ -102,6 +103,8 @@ export interface Vehicle {
   color: string;
   wheelSpin: number;
   bouncePhase: number;
+  npcDriverColor?: string;
+  npcTimer?: number;
 }
 
 export type WorldObjectKind =
@@ -128,7 +131,11 @@ export type WorldObjectKind =
   | 'shop'
   | 'petshop'
   | 'villa'
-  | 'pool';
+  | 'pool'
+  | 'buffet'
+  | 'restaurant'
+  | 'skyscraper'
+  | 'spacedome';
 
 export interface WorldObject {
   id: string;
@@ -187,7 +194,9 @@ export type AnimalKind =
   | 'horse'
   | 'bear'
   | 'alien'
-  | 'ufo';
+  | 'ufo'
+  | 'npc'
+  | 'spacejelly';
 
 export interface Animal {
   id: string;

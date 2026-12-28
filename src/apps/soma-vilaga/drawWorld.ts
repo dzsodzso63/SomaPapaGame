@@ -15,6 +15,20 @@ function isVisibleInCam(
   );
 }
 
+export const EARTH_ROAD_SEGMENTS: Array<[number, number, number, number]> = [
+  [-15500, 0, 15500, 0],
+  [0, -10500, 0, 10500],
+  [-11500, -8200, 11800, -7900],
+  [-11200, 8400, 11500, 8100],
+  [-11500, -8200, -11200, 8400],
+  [11800, -7900, 11500, 8100],
+  [-4600, -3200, 4800, -3100],
+  [-4600, 3400, 4500, 3300],
+  [-4500, -3200, -4600, 3400],
+  [4800, -3100, 4500, 3300],
+  [-750, -620, 920, -680],
+];
+
 /**
  * A megdöntött sík terep (fű, ösvény, rács, külső szegély) kirajzolása.
  */
@@ -109,6 +123,32 @@ export function drawTerrain(
   }
   ctx.globalAlpha = 1;
 
+  // Központi aszfaltos autóutak és városi körgyűrűk (szaggatott felezővonallal!)
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 62 * cam.zoom;
+  for (const [x1, y1, x2, y2] of EARTH_ROAD_SEGMENTS) {
+    const p1 = worldToScreen(x1, y1, 0, cam);
+    const p2 = worldToScreen(x2, y2, 0, cam);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 3 * cam.zoom;
+  ctx.setLineDash([18 * cam.zoom, 16 * cam.zoom]);
+  for (const [x1, y1, x2, y2] of EARTH_ROAD_SEGMENTS) {
+    const p1 = worldToScreen(x1, y1, 0, cam);
+    const p2 = worldToScreen(x2, y2, 0, cam);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
   // Központi homokos/köves sétány (kereszt alakú + kör alakú tér)
   const center = worldToScreen(0, 0, 0, cam);
   ctx.save();
@@ -200,7 +240,8 @@ export function drawWorldObject(
   cam: Camera,
   time: number
 ) {
-  if (!isVisibleInCam(obj.x, obj.y, obj.radius + 140, cam)) return;
+  const margin = obj.kind === 'skyscraper' ? 380 : obj.radius + 140;
+  if (!isVisibleInCam(obj.x, obj.y, margin, cam)) return;
   const z = cam.zoom;
   const base = worldToScreen(obj.x, obj.y, obj.z, cam);
 
@@ -756,15 +797,35 @@ export function drawWorldObject(
 
     case 'salon':
     case 'shop':
-    case 'petshop': {
+    case 'petshop':
+    case 'buffet':
+    case 'restaurant': {
       drawGroundShadow(ctx, obj.x, obj.y, 68, 0, cam, 0.28);
       const isSalon = obj.kind === 'salon';
       const isPet = obj.kind === 'petshop';
-      const accent = isSalon ? '#ec4899' : isPet ? '#10b981' : (obj.color ?? '#3b82f6');
-      const w = 118 * z;
-      const h = 68 * z;
+      const isBuffet = obj.kind === 'buffet';
+      const isRest = obj.kind === 'restaurant';
+      const accent = isSalon
+        ? '#ec4899'
+        : isPet
+          ? '#10b981'
+          : isBuffet
+            ? '#f97316'
+            : isRest
+              ? '#e11d48'
+              : (obj.color ?? '#3b82f6');
+      const w = (isRest ? 132 : 118) * z;
+      const h = (isRest ? 74 : 68) * z;
 
-      ctx.fillStyle = isSalon ? '#fdf2f8' : isPet ? '#ecfdf5' : '#f8fafc';
+      ctx.fillStyle = isSalon
+        ? '#fdf2f8'
+        : isPet
+          ? '#ecfdf5'
+          : isBuffet
+            ? '#fff7ed'
+            : isRest
+              ? '#fff1f2'
+              : '#f8fafc';
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2.5 * z;
       ctx.beginPath();
@@ -790,8 +851,9 @@ export function drawWorldObject(
       ctx.font = `bold ${Math.round(11.5 * z)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      const icon = isSalon ? '💅' : isPet ? '🐾' : isBuffet ? '🌭' : isRest ? '🍕' : '🏪';
       ctx.fillText(
-        `${isSalon ? '💅' : isPet ? '🐾' : '🏪'} ${obj.label ?? 'Bolt'}`,
+        `${icon} ${obj.label ?? 'Bolt'}`,
         base.x,
         base.y - h - 3 * z
       );
@@ -875,6 +937,74 @@ export function drawWorldObject(
       ctx.beginPath();
       ctx.ellipse(base.x + 32 * z, base.y + bob, 16 * z, 11 * z, 0, 0, Math.PI * 2);
       ctx.stroke();
+      break;
+    }
+
+    case 'skyscraper': {
+      drawGroundShadow(ctx, obj.x, obj.y, 72, 0, cam, 0.34);
+      const w = 96 * z;
+      const h = obj.height * z;
+      const col = obj.color ?? '#475569';
+
+      // Torony test
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5 * z;
+      ctx.beginPath();
+      ctx.roundRect(base.x - w * 0.5, base.y - h, w, h + 4 * z, 6 * z);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ablaksorok
+      ctx.fillStyle = '#bae6fd';
+      const rows = Math.max(4, Math.floor(obj.height / 30));
+      for (let r = 0; r < rows; r++) {
+        const wy = base.y - h + (18 + r * 26) * z;
+        for (let c = -1; c <= 1; c++) {
+          ctx.fillRect(base.x + c * 24 * z - 8 * z, wy, 16 * z, 14 * z);
+        }
+      }
+
+      // Tetőantenna
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3 * z;
+      ctx.beginPath();
+      ctx.moveTo(base.x, base.y - h);
+      ctx.lineTo(base.x, base.y - h - 28 * z);
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(base.x, base.y - h - 30 * z, 4 * z, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'spacedome': {
+      drawGroundShadow(ctx, obj.x, obj.y, 85, 0, cam, 0.32);
+      const rx = obj.radius * z;
+      const ry = obj.radius * TILT_Y * z;
+
+      // Alapgyűrű
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3 * z;
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Átlátszó üvegkupola
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      ctx.beginPath();
+      ctx.arc(base.x, base.y - 4 * z, rx * 0.92, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fényes csillogás
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(base.x - rx * 0.3, base.y - rx * 0.45, rx * 0.22, rx * 0.1, -0.5, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
   }
@@ -1051,7 +1181,7 @@ export function drawVehicle(
     ctx.beginPath();
     ctx.arc(29, -24, 4, 0, Math.PI * 2);
     ctx.fill();
-  } else {
+  } else if (veh.kind === 'quad') {
     // Quad
     for (const wx of [-19, 19]) {
       ctx.fillStyle = '#1e293b';
@@ -1078,6 +1208,77 @@ export function drawVehicle(
     ctx.beginPath();
     ctx.moveTo(12, -26);
     ctx.lineTo(16, -38);
+    ctx.stroke();
+  } else if (veh.kind === 'supercar') {
+    // Porsche / Ferrari / Lamborghini sportkocsi!
+    // Hátsó spoiler
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-38, -28, 12, 4);
+    ctx.fillRect(-34, -24, 4, 8);
+
+    // Kerekek (sportos felni)
+    for (const wx of [-23, 23]) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(wx, -7, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(wx, -7, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Áramvonalas karosszéria
+    ctx.fillStyle = veh.color;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-36, -10);
+    ctx.lineTo(-34, -22);
+    ctx.lineTo(-10, -32);
+    ctx.lineTo(14, -30);
+    ctx.lineTo(38, -18);
+    ctx.lineTo(38, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sötétített sport szélvédő
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(-6, -30);
+    ctx.lineTo(12, -28);
+    ctx.lineTo(22, -20);
+    ctx.lineTo(-8, -20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Fényszóró
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(35, -16, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (veh.kind === 'flyingcar') {
+    // Repülőautó világító hajtóművekkel!
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(-20, -4, 9, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(20, -4, 9, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = veh.color;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-36, -24, 72, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Üvegkupola
+    ctx.fillStyle = '#bae6fd';
+    ctx.beginPath();
+    ctx.arc(4, -24, 15, Math.PI, 0);
+    ctx.fill();
     ctx.stroke();
   }
 
@@ -1124,6 +1325,30 @@ export function drawVehicle(
     ctx.beginPath();
     ctx.arc(6, -11, 3.2, 0.2, Math.PI - 0.2);
     ctx.stroke();
+    ctx.restore();
+  } else if (veh.npcDriverColor) {
+    // Ha NPC vezeti az autót, kilátszik az ő feje is!
+    const seatX = veh.kind === 'tractor' ? -8 : -4;
+    const seatY = veh.kind === 'quad' ? -30 : -33;
+    ctx.save();
+    ctx.translate(seatX, seatY);
+    ctx.fillStyle = veh.npcDriverColor;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-10, -4, 20, 11, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, -13, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(3, -14, 1.5, 0, Math.PI * 2);
+    ctx.arc(8, -14, 1.5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -1330,6 +1555,77 @@ export function drawAnimal(
       ctx.restore();
     }
 
+    ctx.restore();
+    return;
+  }
+
+  if (animal.kind === 'npc') {
+    drawGroundShadow(ctx, animal.x, animal.y, 16, animal.z, cam, 0.22);
+    const pos = worldToScreen(animal.x, animal.y, animal.z, cam);
+    const spd = Math.hypot(animal.vx, animal.vy);
+    const swing = spd > 10 ? Math.sin(time * 10 + animal.phase) * 5 : 0;
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.scale(z * flipX, z);
+
+    // Lábak
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, -12);
+    ctx.lineTo(-4 + swing, 0);
+    ctx.moveTo(4, -12);
+    ctx.lineTo(4 - swing, 0);
+    ctx.stroke();
+
+    // Póló / törzs
+    ctx.fillStyle = animal.color;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-10, -30, 20, 19, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fej
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, -39, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Szemek
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(3, -40, 1.5, 0, Math.PI * 2);
+    ctx.arc(7, -40, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (animal.kind === 'spacejelly') {
+    drawGroundShadow(ctx, animal.x, animal.y, 16, animal.z, cam, 0.2);
+    const pos = worldToScreen(animal.x, animal.y, animal.z, cam);
+    const bob = Math.sin(time * 3 + animal.phase) * 6 * z;
+    ctx.save();
+    ctx.translate(pos.x, pos.y + bob);
+    ctx.scale(z, z);
+
+    ctx.strokeStyle = animal.color;
+    ctx.lineWidth = 2.5;
+    for (const tx of [-7, 0, 7]) {
+      ctx.beginPath();
+      ctx.moveTo(tx, 0);
+      ctx.quadraticCurveTo(tx + Math.sin(time * 6 + tx) * 4, 10, tx, 18);
+      ctx.stroke();
+    }
+    ctx.fillStyle = animal.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13, Math.PI, 0);
+    ctx.fill();
     ctx.restore();
     return;
   }

@@ -1,0 +1,413 @@
+.erdo-root {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 64px);
+  min-height: 460px;
+  background: #1a261b;
+  color: #f4f1de;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.erdo-root:fullscreen,
+.erdo-root:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+}
+
+.erdo-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #213022 0%, #19241a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.erdo-hud-bars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.erdo-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.erdo-bar {
+  width: 68px;
+  height: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.erdo-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.12s ease-out;
+}
+
+.erdo-bar-fill.health {
+  background: linear-gradient(90deg, #e53e3e, #fc8181);
+}
+
+.erdo-bar-fill.hunger {
+  background: linear-gradient(90deg, #dd6b20, #f6ad55);
+}
+
+.erdo-bar-fill.energy {
+  background: linear-gradient(90deg, #38a169, #68d391);
+}
+
+.erdo-bar-fill.fire {
+  background: linear-gradient(90deg, #d69e2e, #ff6d00);
+}
+
+.erdo-stat-val {
+  min-width: 28px;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+}
+
+.erdo-hud-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.erdo-day-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fefcbf;
+}
+
+.erdo-mute-btn {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-radius: 8px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.erdo-stage {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  overflow: hidden;
+}
+
+.erdo-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.erdo-joystick {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(15, 23, 18, 0.48);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.erdo-joystick-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 245, 200, 0.82);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.erdo-action-cluster {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.erdo-sub-action-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #ffab40;
+  background: rgba(34, 24, 16, 0.88);
+  color: #ffe0b2;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.erdo-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 92px;
+  height: 82px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(20, 30, 22, 0.72);
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.erdo-action-btn.ready {
+  border-color: #fbd38d;
+  background: rgba(46, 74, 42, 0.92);
+  color: #fffaf0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.erdo-action-btn.ready:active {
+  transform: scale(0.95);
+}
+
+.erdo-action-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.erdo-action-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  max-width: 110px;
+}
+
+.erdo-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 18, 12, 0.76);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 10;
+}
+
+.erdo-card {
+  max-width: 440px;
+  width: 100%;
+  background: linear-gradient(180deg, #273929 0%, #1d2b1f 100%);
+  border: 2px solid rgba(251, 211, 141, 0.4);
+  border-radius: 20px;
+  padding: 24px 22px;
+  text-align: center;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+.erdo-card-emoji {
+  font-size: 2.3rem;
+  margin-bottom: 6px;
+}
+
+.erdo-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.5rem;
+  color: #fefcbf;
+}
+
+.erdo-card p {
+  margin: 0 0 14px;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.erdo-tips {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  text-align: left;
+  font-size: 0.84rem;
+  color: #cbd5e0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.erdo-best {
+  margin-bottom: 14px;
+  font-size: 0.92rem;
+  color: #fbd38d;
+  font-weight: 700;
+}
+
+.erdo-start-btn {
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #dd6b20 0%, #ed8936 100%);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(221, 107, 32, 0.45);
+}
+
+.erdo-start-btn:hover {
+  filter: brightness(1.06);
+}
+
+.erdo-craft-card {
+  max-width: 480px;
+}
+
+.erdo-craft-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.erdo-craft-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.erdo-craft-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.erdo-craft-info strong {
+  color: #fefcbf;
+  font-size: 0.96rem;
+}
+
+.erdo-craft-info span {
+  font-size: 0.8rem;
+  color: #cbd5e0;
+}
+
+.erdo-craft-info small {
+  font-size: 0.76rem;
+  color: #fbd38d;
+  font-weight: 700;
+}
+
+.erdo-craft-btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: none;
+  background: #38a169;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.erdo-craft-btn:disabled {
+  background: rgba(255, 255, 255, 0.14);
+  color: #a0aec0;
+  cursor: default;
+}
+
+.erdo-inventory {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #141e15;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+}
+
+.erdo-inv-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f7fafc;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.erdo-inv-slot:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.erdo-inv-slot.static {
+  cursor: default;
+  border-style: dashed;
+}
+
+.erdo-inv-slot:not(:disabled):not(.static):hover {
+  background: rgba(251, 211, 141, 0.18);
+  border-color: rgba(251, 211, 141, 0.55);
+}
+
+.erdo-inv-icon {
+  font-size: 1.15rem;
+}
+
+.erdo-inv-count {
+  background: rgba(0, 0, 0, 0.45);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #fbd38d;
+}
+
+@media (max-width: 640px) {
+  .erdo-bar {
+    width: 48px;
+  }
+  .erdo-inv-name {
+    display: none;
+  }
+}

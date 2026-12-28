@@ -1,7 +1,10 @@
+import { ErdoApp } from './erdo/ErdoApp';
+import { HarcosApp } from './harcos/HarcosApp';
 import { ImpressumApp } from './impressum/ImpressumApp';
 import { MoonwalkingApp } from './moonwalking/MoonwalkingApp';
 import { PajeszApp } from './pajesz/PajeszApp';
 import { SomaVilagaApp } from './soma-vilaga/SomaVilagaApp';
+import { TransformersApp } from './transformers/TransformersApp';
 import { UrtamadasApp } from './urtamadas/UrtamadasApp';
 import type { AppDefinition } from './types';
 
@@ -16,6 +19,30 @@ import type { AppDefinition } from './types';
  * A főmenü és az aloldal útvonala automatikusan meg fog jelenni.
  */
 export const APPS: AppDefinition[] = [
+  {
+    id: 'transformers',
+    name: 'Transformers Harc',
+    description: 'Fedezz fel egy hatalmas városos-erdős világot állatokkal és fákkal — válassz vagy készíts bármilyen Transformert!',
+    icon: '🤖',
+    path: '/transformers',
+    component: TransformersApp,
+  },
+  {
+    id: 'erdo',
+    name: 'Erdei túlélő',
+    description: 'Élj egyedül az erdőben! Csak egy sátrad és egy tábortüzed van – keress élelmet és tartsd életben a tüzet!',
+    icon: '🏕️',
+    path: '/erdo',
+    component: ErdoApp,
+  },
+  {
+    id: 'harcos',
+    name: 'Harcosok',
+    description: 'Gyűjts +1 embereket a bal oldali csőből, és győzd le a középső ellenségeket!',
+    icon: '⚔️',
+    path: '/harcos',
+    component: HarcosApp,
+  },
   {
     id: 'soma-vilaga',
     name: 'Soma világa',

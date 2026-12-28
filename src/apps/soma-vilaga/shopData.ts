@@ -1,7 +1,67 @@
 import { worldToScreen, type Camera } from './projection';
 import type { OutfitConfig } from './types';
 
-export type ShopCategory = 'fashion' | 'toys' | 'salon' | 'petshop';
+export type ShopCategory = 'fashion' | 'toys' | 'salon' | 'petshop' | 'food';
+
+export interface FoodMenuItem {
+  id: string;
+  name: string;
+  icon: string;
+  price: number;
+  hungerRestore: number;
+  description: string;
+}
+
+export const FOOD_ITEMS: FoodMenuItem[] = [
+  {
+    id: 'food-water',
+    name: 'Friss víz',
+    icon: '💧',
+    price: 0,
+    hungerRestore: 2,
+    description: 'Ingyenes frissítő (+2 kajaszint)',
+  },
+  {
+    id: 'food-apple',
+    name: 'Ropogós alma',
+    icon: '🍎',
+    price: 5,
+    hungerRestore: 3,
+    description: 'Egészséges finomság (+3 kajaszint)',
+  },
+  {
+    id: 'food-icecream',
+    name: 'Eperfagyi',
+    icon: '🍦',
+    price: 8,
+    hungerRestore: 4,
+    description: 'Hűsítő édesség (+4 kajaszint)',
+  },
+  {
+    id: 'food-hotdog',
+    name: 'Hot-dog',
+    icon: '🌭',
+    price: 10,
+    hungerRestore: 5,
+    description: 'Finom büfés hot-dog (+5 kajaszint)',
+  },
+  {
+    id: 'food-burger',
+    name: 'Sajtburger',
+    icon: '🍔',
+    price: 15,
+    hungerRestore: 7,
+    description: 'Laktató sajtburger (+7 kajaszint)',
+  },
+  {
+    id: 'food-pizza',
+    name: 'Óriás pizza',
+    icon: '🍕',
+    price: 25,
+    hungerRestore: 10,
+    description: 'Teljesen feltölti a kajaszintedet (+10)!',
+  },
+];
 
 export interface ShopItem {
   id: string;
